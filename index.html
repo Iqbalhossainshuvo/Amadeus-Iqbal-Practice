@@ -1126,11 +1126,22 @@ const FAQ=[
  ['টিকেট করার আগে OTA নাকি GDS, কী জানা দরকার?','টিকেটের মাধ্যম, রিফান্ড পলিসি, পরিবর্তন ফি, এজেন্সির সার্ভিস চার্জ এবং রিফান্ডের আনুমানিক সময়, এই পাঁচটি জেনে নিন। ভ্রমণ নিশ্চিত হলে কম দামের টিকেট ভালো হতে পারে, আর অনিশ্চিত হলে রিইস্যু ও রিফান্ডের সুবিধা দেখে সিদ্ধান্ত নিন। সব শর্ত লিখিতভাবে রাখুন।'],
  ['সাধারণ মূলনীতি কী?','সব শর্ত ও হিসাব লিখিতভাবে নিন। এয়ারলাইনকে কখনো মিথ্যা বা ভুয়া বিবরণ লিখে দেবেন না। ফেয়ার রুল ও এয়ারলাইনের নিশ্চিতকরণ টিকেট ফাইলে রাখুন, যাতে ADM বা বিরোধের সময় প্রমাণ থাকে।']
 ];
+const gs=q=>'https://www.google.com/search?q='+encodeURIComponent(q);
+const FAQ_TOPICS=['fare rules','refund penalty','reissue','BSP refund','ADM','ACM','EMD','BSPlink','no show','boarding denied'];
 function faqHtml(){
-  return `<div style="margin-top:14px"><div style="font-weight:600;font-size:14.5px;margin-bottom:6px">সাধারণ প্রশ্ন (FAQ)</div>`+
-    FAQ.map(([q,a],i)=>`<div style="background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:6px"><div style="font-weight:600;font-size:13.5px">${i+1}. ${q}</div><div style="font-size:13px;line-height:1.6;margin-top:4px;color:var(--ink,inherit)">${a}</div></div>`).join('')+`</div>`;
+  const sel=`<select id="qTopic" style="background:transparent;color:inherit;border:1px solid var(--line);border-radius:4px;padding:4px 6px">${FAQ_TOPICS.map(x=>`<option>${x}</option>`).join('')}</select>`;
+  return `<div style="margin-top:14px"><div style="font-weight:600;font-size:14.5px;margin-bottom:6px">তাৎক্ষণিক তথ্য খুঁজুন</div>`+
+    `<div style="background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:10px">`+
+    `<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">এয়ারলাইন কোড (যেমন BG, EK, WY) আর বিষয় বেছে গুগলে সার্চ করুন। এয়ারলাইন ও BSP দেশ অনুযায়ী নিয়ম আলাদা, তাই সার্চ ফলাফলের অফিসিয়াল পেজ থেকে যাচাই করুন।</div>`+
+    `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="qAir" placeholder="BG" maxlength="3" style="width:70px;background:transparent;color:inherit;border:1px solid var(--line);border-radius:4px;padding:4px 6px;text-transform:uppercase">${sel}<button type="button" id="qGo" class="chip">গুগলে খুঁজুন ↗</button></div></div>`+
+    FAQ.map(([q,a],i)=>`<div style="background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:6px"><div style="font-weight:600;font-size:13.5px">${i+1}. ${q}</div><div style="font-size:13px;line-height:1.6;margin-top:4px">${a}</div><a href="${gs(q+' airline BSP')}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:12.5px;color:var(--entry)">এই প্রশ্নটি গুগলে খুঁজুন ↗</a></div>`).join('')+`</div>`;
 }
-
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('#qGo');if(!b)return;e.preventDefault();
+  const a=(document.getElementById('qAir')||{value:''}).value.trim().toUpperCase();
+  const tp=(document.getElementById('qTopic')||{value:'fare rules'}).value;
+  window.open(gs((a?a+' airline ':'airline ')+tp+' IATA BSP'),'_blank','noopener');
+});
 /* =================== UNKNOWN / FUZZY =================== */
 const KNOWN=['JI','JO','JD','DAC','DAN','DNA','DNE','DD','DO','AN','AD','SN','TN','AC','ACR','MD','MU','SS','SB','NM','AP','APE','APM','TK','TKOK','TKTL','RF','RM','RC','OS','SR','SRDOCS','SM','ST','ET','ER','IG','IR','RT','RH','XE','XI','FQD','FQN','FXX','FXP','FXB','FXA','TQT','TTE','FP','FPCASH','FM','FV','TTP','TWD','TWX','TRF','QP','QT','QS','QN','QI','HE'];
 const ALIAS={NA:'NM',NAME:'NM',NN:'NM',SEL:'SS',SELL:'SS',AV:'AN',AVAIL:'AN',A:'AN',PNR:'RT',SAVE:'ET',END:'ET',PRICE:'FXP',TKT:'TTP',TICKET:'TTP',PHONE:'AP',PH:'AP',EMAIL:'APE',CASH:'FPCASH',SIGN:'JI',LOGIN:'JI',LOGOUT:'JO',HELP:'HE',CANCEL:'XE',DEL:'XE',VOID:'TWX',REFUND:'TRF',SEAT:'SM',DOCS:'SRDOCS',PASSPORT:'SRDOCS',FX:'FXP',FQ:'FQD',TQ:'TQT',RFX:'RF'};
@@ -1211,9 +1222,9 @@ function renderLessons(){
     return `<details class="lesson" data-i="${i}" ${openLesson===i?'open':''} style="background:var(--sheet);border:1px solid var(--line);border-radius:4px">
       <summary style="padding:10px 12px;display:flex;align-items:center;gap:10px"><span class="mono" style="font-size:12px;color:${all?'var(--ok)':'var(--muted)'};min-width:34px">${done}/${l.s.length}</span><span style="font-weight:600;font-size:14.5px;flex:1">${i+1}. ${l.t}</span><span style="font-size:12px;color:var(--muted)">${openLesson===i?'−':'+'}</span></summary>
       <div style="padding:0 12px 10px"><p style="font-size:13px;color:var(--muted);margin:0 0 4px;line-height:1.55">${l.d}</p>
-      ${l.s.map(s=>`<div class="step"><span class="tick ${ev.has(s[0])?'done':''}">${ev.has(s[0])?'✓':''}</span><div style="min-width:0"><div style="font-size:13.5px">${s[1]}</div>${exBtns([fill(s[2])])}</div></div>`).join('')}${l.g?guideHtml(l.g):''}</div></details>`;}).join('')+faqHtml();
+      ${l.s.map(s=>`<div class="step"><span class="tick ${ev.has(s[0])?'done':''}">${ev.has(s[0])?'✓':''}</span><div style="min-width:0"><div style="font-size:13.5px">${s[1]}</div>${exBtns([fill(s[2])])}</div></div>`).join('')}${l.g?guideHtml(l.g,l.t):''}</div></details>`;}).join('')+faqHtml();
 }
-function guideHtml(g){
+function guideHtml(g,t){
  const sec=(h,body)=>`<div style="margin-top:10px"><div style="font-weight:600;font-size:13px;color:var(--entry)">${h}</div><div style="font-size:13px;line-height:1.55">${body}</div></div>`;
  const ul=a=>'<ul style="margin:4px 0 0;padding-left:18px">'+a.map(x=>`<li style="margin:2px 0">${x}</li>`).join('')+'</ul>';
  let h='';
@@ -1223,6 +1234,11 @@ function guideHtml(g){
  if(g.channel)h+=sec('কিভাবে যোগাযোগ করবেন',g.channel);
  if(g.phrases)h+=sec('এয়ারলাইন্সের ভাষা',ul(g.phrases.map(p=>`<span class="mono" style="font-size:12.5px">${p[0]}</span><br><span style="color:var(--muted)">${p[1]}</span>`)));
  if(g.example)h+=sec('কথোপকথনের উদাহরণ',g.example.map(([w,en,bn])=>`<div style="margin-top:5px"><b>${w==='you'?'আপনি':'এয়ারলাইন'}:</b> ${en}<br><span style="color:var(--muted)">${bn}</span></div>`).join(''));
+
+ if(t){
+  const m=t.match(/\(([^)]+)\)/);const q=(m?m[1]:t).trim();
+  h+=sec('তথ্যের লিংক (সরাসরি গুগল সার্চ)',`<div style="display:flex;flex-direction:column;gap:4px"><a href="${gs(q+' airline fare rules')}" target="_blank" rel="noopener" style="color:var(--entry)">${esc(q)}: এয়ারলাইনের ফেয়ার রুল খুঁজুন ↗</a><a href="${gs(q+' IATA BSP')}" target="_blank" rel="noopener" style="color:var(--entry)">${esc(q)}: IATA BSP-তে খুঁজুন ↗</a></div>`);
+ }
  return `<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:2px">${h}</div>`;
 }
 function renderCmds(q){
