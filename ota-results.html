@@ -135,7 +135,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
     if(!list.length){$('#list').innerHTML='<div class="empty">No fares match these filters.</div>';return;}
     $('#list').innerHTML=list.map(function(o,idx){
       var x=o.x,mn=Math.min.apply(null,o.fares.map(function(f){return f.p}));
-      var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><button class="btn" type="button" data-book="1">Book Now</button></div>';}).join('');
+      var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><button class="btn" type="button" data-book="1" data-f="'+f.n+'" data-p="'+f.p+'">Book Now</button></div>';}).join('');
       return '<div class="fare"><div class="main">'+
         '<div class="al"><b>'+x.air+'</b><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
         '<div class="leg"><div><div class="t">'+hm(x.dep)+'</div><div class="sub">'+st.from+'</div></div>'+
@@ -154,7 +154,8 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   document.querySelectorAll('.al-f').forEach(function(c){c.addEventListener('change',function(){st.air={};document.querySelectorAll('.al-f:checked').forEach(function(k){st.air[k.value]=true;});render();});});
   $('#list').addEventListener('click',function(e){
     var d=e.target.closest('[data-det]');if(d){var p=document.getElementById('d'+d.dataset.det);p.classList.toggle('open');return;}
-    var b=e.target.closest('[data-book]');if(b){alert('Practice only: booking is not available in this demo.');}
+    var b=e.target.closest('[data-book]');
+    if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr});location.href='ota-review.html?'+p.toString();}
   });
   if(!/Passenger/.test(st.pax))st.pax=/^2/.test(st.pax)?'2 Passengers':'1 Passenger';
   $('#tt').value=st.tt;$('#pax').value=st.pax;$('#cabin').value=st.cabin;

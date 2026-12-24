@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OTA Practice Review</title>
+<style>
+:root{--nav:#17294f;--acc:#b9d30a;--ink:#1d2a44;--muted:#66728c;--line:#d6dce8;--bg:#eef1f6;--blue:#1f5fbf;--warn:#fff3c4;--warnb:#e8c94a}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--nav);color:#fff}
+.brand{padding:7px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.brand small{font-weight:400;color:#b8c6e6}
+nav{display:flex;gap:2px;overflow-x:auto;padding:0 8px 4px}
+nav a{color:#fff;text-decoration:none;padding:7px 9px;white-space:nowrap;font-size:12.5px;border-bottom:3px solid transparent}
+nav a.on{border-color:var(--acc);color:var(--acc)}
+.steps{background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--muted)}
+.steps b{color:var(--ink)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px;max-width:1200px;margin:0 auto}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px}
+.seg{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border-top:1px dashed var(--line);padding:10px 0}
+.seg:first-of-type{border-top:0}
+.seg .t{font-size:17px;font-weight:700}
+.seg .sub{font-size:11px;color:var(--muted)}
+.seg .mid{text-align:center;font-size:12px;color:var(--muted)}
+.warn{background:var(--warn);border:1px solid var(--warnb);border-radius:6px;padding:7px 10px;margin:8px 0;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:620px){.grid,.grid2{grid-template-columns:1fr}}
+.f{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.f .lb{font-size:10px;color:var(--muted);text-transform:uppercase}
+.f input,.f select{width:100%;border:0;outline:0;font:14px system-ui,sans-serif;background:transparent;color:var(--ink);padding:2px 0}
+.f .req{color:#c0281e}
+.opt{display:flex;gap:10px;flex-wrap:wrap}
+.opt label{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;gap:8px;align-items:center;cursor:pointer;background:#fff}
+.btn{background:var(--acc);color:#1d2a00;border:0;border-radius:6px;padding:11px 18px;font-weight:700;cursor:pointer}
+.btn2{background:#fff;border:1px solid var(--blue);color:var(--blue);border-radius:6px;padding:8px 12px;font-weight:600;cursor:pointer}
+.side .row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+.side .total{font-size:18px;font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.sub{color:var(--muted);font-size:12px}
+.foot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hold{background:#e7f3ff;color:var(--blue)}
+.notice{font-size:12px;color:#c0281e;margin-top:6px;display:none}
+.notice.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>TravelDesk <span style="color:var(--acc)">Practice</span></span><small>Demo portal · sample data only</small></div>
+  <nav aria-label="Services">
+    <a class="on" href="ota-results.html">Flight</a><a href="#" onclick="return false">Hotel</a><a href="#" onclick="return false">Transfers</a><a href="#" onclick="return false">Holidays</a><a href="#" onclick="return false">Visa</a><a href="#" onclick="return false">Insurance</a><a href="#" onclick="return false">More</a>
+  </nav>
+</header>
+<div class="steps"><b>1 Search</b> → <b>2 Select fare</b> → <b>3 Review and pay</b> · Practice flow, no real booking is made</div>
+<div class="wrap">
+  <div>
+    <section class="card" aria-labelledby="rv">
+      <h3 id="rv">Review your flight</h3>
+      <div class="sub" id="route"></div>
+      <div id="segs"></div>
+      <div class="warn">Please check the passenger name and passport details exactly as they appear on the travel document. Name changes after booking are not permitted in this practice flow.</div>
+    </section>
+    <section class="card" aria-labelledby="pi">
+      <h3 id="pi">Passenger information</h3>
+      <div class="sub" style="margin-bottom:8px">Adult 1</div>
+      <div class="grid">
+        <div class="f"><div class="lb">Title <span class="req">*</span></div><select><option>Mr</option><option>Mrs</option><option>Ms</option></select></div>
+        <div class="f"><div class="lb">First name <span class="req">*</span></div><input id="fn" placeholder="As on passport"></div>
+        <div class="f"><div class="lb">Last name <span class="req">*</span></div><input id="ln" placeholder="As on passport"></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="f"><div class="lb">Date of birth <span class="req">*</span></div><input type="date"></div>
+        <div class="f"><div class="lb">Nationality <span class="req">*</span></div><select><option>Select</option><option>Bangladesh</option><option>Saudi Arabia</option><option>Other</option></select></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="f"><div class="lb">Passport number <span class="req">*</span></div><input placeholder="Practice only"></div>
+        <div class="f"><div class="lb">Passport expiry <span class="req">*</span></div><input type="date"></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="ct">
+      <h3 id="ct">Contact details</h3>
+      <div class="grid2">
+        <div class="f"><div class="lb">Mobile <span class="req">*</span></div><input placeholder="+ country code and number"></div>
+        <div class="f"><div class="lb">Email <span class="req">*</span></div><input type="email" placeholder="name@example.com"></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="ad">
+      <h3 id="ad">Add-ons (optional)</h3>
+      <div class="opt">
+        <label><input type="checkbox" name="ad" value="Checked baggage 20 kg"> Checked baggage 20 kg · SAR 120</label>
+        <label><input type="checkbox" name="ad" value="Seat selection"> Seat selection · SAR 35</label>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="vs">
+      <h3 id="vs">Visa (optional)</h3>
+      <div class="sub">Request visa support for your travel to Dhaka. Processing and fees depend on the visa rules of the destination country.</div>
+      <div style="margin-top:8px"><button class="btn2" type="button" id="visaBtn">Add visa request</button></div>
+    </section>
+    <section class="card" aria-labelledby="pr">
+      <h3 id="pr">Payment rules and restrictions</h3>
+      <ul style="margin:0;padding-left:18px;color:var(--muted)">
+        <li>Check the flight and passenger names before you book.</li>
+        <li>Some fares cannot be changed or refunded after purchase.</li>
+        <li>Read the full conditions on the fare rules page before paying.</li>
+      </ul>
+      <label style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="agree"> I have read and accept the rules above</label>
+      <div class="notice" id="agreeMsg">Please accept the rules to continue.</div>
+    </section>
+    <section class="card" aria-labelledby="po">
+      <h3 id="po">Payment options</h3>
+      <div class="opt">
+        <label><input type="radio" name="pay" checked> Deposit account (demo balance)</label>
+        <label><input type="radio" name="pay"> Bank card (not available in practice)</label>
+      </div>
+    </section>
+  </div>
+  <aside>
+    <section class="card side" aria-labelledby="fs">
+      <h3 id="fs">Fare details</h3>
+      <div class="row"><span>Base fare</span><span id="base"></span></div>
+      <div class="row"><span>Taxes and charges</span><span id="tax"></span></div>
+      <div class="row"><span>Add-ons</span><span id="addon">0</span></div>
+      <div class="row total"><span>Total</span><span id="total"></span></div>
+    </section>
+    <section class="card" aria-labelledby="sh">
+      <h3 id="sh">Share and confirm</h3>
+      <div class="sub">Send these itinerary details to the passenger.</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn2" type="button" id="shareW">WhatsApp</button><button class="btn2" type="button" id="shareE">Email</button></div>
+    </section>
+  </aside>
+</div>
+<div class="foot">
+  <div><b id="footTotal"></b> <span class="sub">incl. taxes</span></div>
+  <div style="display:flex;gap:8px"><button class="btn2 hold" type="button" id="holdBtn">Hold booking</button><button class="btn" type="button" id="payBtn">Make payment</button></div>
+</div>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var AP={DMM:'Dammam',DXB:'Dubai',RUH:'Riyadh',JED:'Jeddah',DAC:'Dhaka',BKK:'Bangkok',DOH:'Doha'};
+  var q=new URLSearchParams(location.search);
+  var from=(q.get('from')||'DMM').toUpperCase(), to=(q.get('to')||'DXB').toUpperCase(), dep=q.get('dep')||'2026-12-24';
+  var air=q.get('air')||'Skyline Air', code=q.get('code')||'SK100', dtime=q.get('dt')||'08:15', atime=q.get('at')||'12:30';
+  var fare=q.get('fare')||'Basic', price=+(q.get('price')||0), stops=q.get('stops')||'0', dur=q.get('dur')||'4 Hrs 15 Mins';
+  function fmt(s){try{return new Date(s+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'2-digit'});}catch(e){return s;}}
+  $('#route').textContent=(AP[from]||from)+' → '+(AP[to]||to)+' · '+fmt(dep)+' · 1 Adult';
+  $('#segs').innerHTML='<div class="seg"><div><div class="t">'+dtime+'</div><div class="sub">'+fmt(dep)+' · '+from+'</div></div><div class="mid"><b>'+air+'</b> '+code+'<br>'+dur+' · '+(stops==='0'?'Non-stop':'1 stop')+'<br><span class="sub">Fare: '+fare+'</span></div><div style="text-align:right"><div class="t">'+atime+'</div><div class="sub">'+to+'</div></div></div>';
+  var tax=Math.round(price*0.12), addon=0;
+  function totals(){
+    addon=0;document.querySelectorAll('input[name=ad]:checked').forEach(function(c){addon+=c.value.indexOf('Checked')===0?120:35;});
+    var total=price+tax+addon;
+    $('#base').textContent='SAR '+price;$('#tax').textContent='SAR '+tax;$('#addon').textContent='SAR '+addon;
+    $('#total').textContent='SAR '+total;$('#footTotal').textContent='SAR '+total;
+  }
+  document.querySelectorAll('input[name=ad]').forEach(function(c){c.addEventListener('change',totals);});
+  totals();
+  $('#visaBtn').addEventListener('click',function(){alert('Practice only: visa requests are not submitted in this demo.');});
+  $('#shareW').addEventListener('click',function(){alert('Practice only: sharing is not available in this demo.');});
+  $('#shareE').addEventListener('click',function(){alert('Practice only: sharing is not available in this demo.');});
+  $('#holdBtn').addEventListener('click',function(){alert('Practice only: nothing was held.');});
+  $('#payBtn').addEventListener('click',function(){
+    var ok=$('#agree').checked; $('#agreeMsg').classList.toggle('on',!ok);
+    if(!ok)return;
+    if(!$('#fn').value.trim()||!$('#ln').value.trim()){alert('Enter the passenger first and last name as on the passport.');return;}
+    alert('Practice only: payment is not processed in this demo.');
+  });
+})();
+</script>
+</body>
+</html>
