@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OTA Practice Portal</title>
+<style>
+:root{--nav:#17294f;--acc:#b9d30a;--ink:#1d2a44;--muted:#66728c;--line:#d6dce8;--bg:#eef1f6;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--nav);color:#fff}
+.brand{padding:8px 16px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brand small{font-weight:400;color:#b8c6e6}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 10px 6px}
+nav a{color:#fff;text-decoration:none;padding:8px 10px;white-space:nowrap;font-size:13px;border-bottom:3px solid transparent}
+nav a.on{border-color:var(--acc);color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(20,35,70,.08)}
+h1{font-size:24px;margin:0 0 10px;font-weight:600}
+.trip{display:flex;gap:14px;font-size:13px;margin-bottom:10px;flex-wrap:wrap}
+.trip label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media (max-width:560px){.row,.row3{grid-template-columns:1fr}}
+.f{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.f .lb{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.f input,.f select{width:100%;border:0;outline:0;font:600 17px system-ui,sans-serif;color:var(--ink);background:transparent;padding:2px 0;text-transform:uppercase}
+.f input[type=date]{text-transform:none}
+.sub{font-size:12px;color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0;font-size:13px}
+.btn{background:var(--acc);color:#1d2a00;border:0;border-radius:8px;padding:12px 22px;font-weight:700;font-size:15px;cursor:pointer}
+.btn-sec{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;color:var(--ink)}
+.bar{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tile{border-radius:10px;padding:16px 12px;text-align:center;font-weight:600;font-size:13px;background:#fbf9e4;border:1px solid #efe9b8;cursor:pointer}
+.tile:nth-child(2){background:#e8f4fb;border-color:#c5e3f5}
+.tile:nth-child(3){background:#e8faf1;border-color:#bfe9d3}
+.tile:nth-child(4){background:#f7eef8;border-color:#e6cfe9}
+.recent{margin-top:14px}
+.recent h3{font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between}
+.rs{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:13px}
+.res{margin-top:14px}
+.res .it{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.res .pr{font-weight:700;font-size:16px;text-align:right}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>TravelDesk <span style="color:var(--acc)">Practice</span></span><small>Demo portal · sample data only</small></div>
+  <nav aria-label="Services">
+    <a class="on" href="#">Flight</a><a href="#" onclick="return false">Hotel</a><a href="#" onclick="return false">Transfers</a><a href="#" onclick="return false">Holidays</a><a href="#" onclick="return false">Visa</a><a href="#" onclick="return false">Insurance</a><a href="#" onclick="return false">More</a>
+  </nav>
+</header>
+<main>
+  <section class="card" aria-labelledby="sf">
+    <h1 id="sf">Search Flights</h1>
+    <div class="trip" role="radiogroup" aria-label="Trip type">
+      <label><input type="radio" name="tt" value="ow" checked> One way</label>
+      <label><input type="radio" name="tt" value="rt"> Round trip</label>
+      <label><input type="radio" name="tt" value="mc"> Multi city</label>
+    </div>
+    <div class="row">
+      <div class="f"><div class="lb">From</div><input id="from" value="DMM" maxlength="3" aria-label="From airport code"><div class="sub" id="fromN">Dammam (DMM)</div></div>
+      <div class="f"><div class="lb">To</div><input id="to" value="DXB" maxlength="3" aria-label="To airport code"><div class="sub" id="toN">Dubai (DXB)</div></div>
+    </div>
+    <div class="row3" style="margin-top:10px">
+      <div class="f"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Departure date"></div>
+      <div class="f" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2026-12-31" aria-label="Return date"></div>
+      <div class="f"><div class="lb">Travellers · Class</div><select id="pax"><option>1 Adult · Economy</option><option>2 Adults · Economy</option><option>1 Adult · Business</option></select></div>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" checked> Low cost airlines</label>
+      <label><input type="checkbox" checked> GDS airlines</label>
+      <label><input type="checkbox"> Direct flights only</label>
+      <label><input type="checkbox" checked> Nearby airports</label>
+    </div>
+    <div class="bar">
+      <button class="btn-sec" type="button" id="swap">Swap</button>
+      <button class="btn" type="button" id="go">Search Flights</button>
+    </div>
+    <div class="res" id="res" aria-live="polite"></div>
+  </section>
+  <aside>
+    <div class="tiles">
+      <div class="tile" role="button" tabindex="0">Refund request</div>
+      <div class="tile" role="button" tabindex="0">Import PNR</div>
+      <div class="tile" role="button" tabindex="0">Hold itineraries</div>
+      <div class="tile" role="button" tabindex="0">Travel calendar</div>
+    </div>
+    <div class="recent card" style="margin-top:14px">
+      <h3><span>Recent searches</span><a href="#" id="clr" style="color:var(--muted);font-weight:400">Clear all</a></h3>
+      <div id="recent"></div>
+    </div>
+  </aside>
+</main>
+<script>
+(function(){
+  var AP={DMM:'Dammam',DXB:'Dubai',RUH:'Riyadh',JED:'Jeddah',DAC:'Dhaka',BKK:'Bangkok',DOH:'Doha'};
+  var $=function(s){return document.querySelector(s)};
+  function name(c){c=(c||'').toUpperCase();return AP[c]?AP[c]+' ('+c+')':c||'-';}
+  function sync(){$('#fromN').textContent=name($('#from').value);$('#toN').textContent=name($('#to').value);}
+  function fmt(d){try{return new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'});}catch(e){return d;}}
+  function loadRecent(){try{return JSON.parse(localStorage.getItem('ota-recent')||'[]');}catch(e){return [];}}
+  function saveRecent(list){try{localStorage.setItem('ota-recent',JSON.stringify(list.slice(0,5)));}catch(e){}}
+  function drawRecent(){var l=loadRecent(),h='';l.forEach(function(r){h+='<div class="rs"><span>'+r.from+' → '+r.to+'</span><span class="sub">'+r.label+'</span></div>';});$('#recent').innerHTML=h||'<div class="sub">No recent searches</div>';}
+  document.querySelectorAll('input[name=tt]').forEach(function(r){r.addEventListener('change',function(){$('#retBox').classList.toggle('hidden',r.value==='ow'&&r.checked);});});
+  $('#from').addEventListener('input',sync);$('#to').addEventListener('input',sync);
+  $('#swap').addEventListener('click',function(){var a=$('#from').value;$('#from').value=$('#to').value;$('#to').value=a;sync();});
+  $('#go').addEventListener('click',function(){
+    var f=$('#from').value.toUpperCase(),t=$('#to').value.toUpperCase(),d=$('#dep').value;
+    if(!/^[A-Z]{3}$/.test(f)||!/^[A-Z]{3}$/.test(t)){$('#res').innerHTML='<div class="card" style="color:#c0281e">Enter a valid 3-letter airport code for From and To.</div>';return;}
+    if(!d){$('#res').innerHTML='<div class="card" style="color:#c0281e">Choose a departure date.</div>';return;}
+    var pax=$('#pax').value, base=180+(f.charCodeAt(0)+t.charCodeAt(0))%120, rows='';
+    [['Airline A','08:15','12:30',0],['Airline B','14:40','18:55',25],['Airline C','21:05','01:20',-15]].forEach(function(x){
+      var p=base+x[3]; rows+='<div class="it"><div><b>'+x[0]+'</b> · '+f+' '+x[1]+' → '+t+' '+x[2]+'<div class="sub">'+fmt(d)+' · '+pax+' · Baggage 25 kg</div></div><div class="pr">SAR '+p+'<div class="sub"><button class="btn-sec" type="button">Select</button></div></div></div>';
+    });
+    $('#res').innerHTML='<div class="sub" style="margin:6px 0">Sample results for practice only, not real fares</div>'+rows;
+    var rl=loadRecent().filter(function(r){return !(r.from===f&&r.to===t&&r.label===fmt(d));});
+    rl.unshift({from:f,to:t,label:fmt(d)});saveRecent(rl);drawRecent();
+  });
+  $('#clr').addEventListener('click',function(e){e.preventDefault();saveRecent([]);drawRecent();});
+  $('#retBox').classList.toggle('hidden',document.querySelector('input[name=tt]:checked').value==='ow');
+  sync();drawRecent();
+})();
+</script>
+</body>
+</html>
