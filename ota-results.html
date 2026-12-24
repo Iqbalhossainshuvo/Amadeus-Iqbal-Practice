@@ -149,6 +149,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
   <div class="f hidden" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2027-01-02" aria-label="Return"></div></span>
   <div id="rLegs" hidden style="width:100%"></div>
   <button class="btn" id="go" type="submit">Search Flights</button>
+  <button class="btn2" type="button" id="modBtn" title="Open the main search page with these details">Modify search</button>
 </form>
 <div class="wrap">
   <aside class="panel" aria-label="Filters">
@@ -163,7 +164,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     <label><input type="checkbox" class="ft" value="Flex" checked> Flex</label>
   </aside>
   <section aria-live="polite">
-    <div class="top"><h2 id="title"></h2><button class="btn2" type="button" id="modBtn">Modify search</button><div class="sort" id="sort"><span>Sort by:</span><button aria-pressed="true" data-k="price">Price</button><button aria-pressed="false" data-k="dep">Departure</button><button aria-pressed="false" data-k="dur">Duration</button></div></div>
+    <div class="top"><h2 id="title"></h2><div class="sort" id="sort"><span>Sort by:</span><button aria-pressed="true" data-k="price">Price</button><button aria-pressed="false" data-k="dep">Departure</button><button aria-pressed="false" data-k="dur">Duration</button></div></div>
     <div class="note">Creating more than one booking for the same passenger on the same airline may cause an ADM, which the agent is debited for. (Practice notice.)</div>
     <div id="count" class="sub" style="margin-bottom:8px;color:var(--muted)"></div>
     <div id="list"></div>
