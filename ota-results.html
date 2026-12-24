@@ -285,8 +285,19 @@ table.rt td:first-child{width:38%;color:var(--muted)}
         '<details class="fr-det"><summary>Fare details, baggage and time rules</summary>'+ruleTable(c[0],s.id)+'</details></div>';}).join('');
     return '<b>Fares for seat '+s.id+'</b><div style="margin-top:8px">'+rows+'</div>';
   }
+  function basketGet(){var k='';try{k=curQS();var bk=JSON.parse(sessionStorage.getItem('ota-basket')||'null');if(bk&&bk.q===k)return bk;}catch(e){}return {q:k,items:{}};}
+  function basketSet(bk){try{sessionStorage.setItem('ota-basket',JSON.stringify(bk));}catch(e){}}
+  function bookSelect(p){
+    var it=Object.fromEntries(p.entries());delete it.sq;
+    var multi=legs.length>1&&(st.tt==='rt'||st.tt==='mc');
+    if(!multi){location.href='ota-review.html?'+p.toString();return;}
+    var key=curQS(),bk=basketGet();bk.items[st.leg]=it;basketSet(bk);
+    var missing=legs.map(function(l,i){return i;}).filter(function(i){return !bk.items[i];});
+    if(!missing.length){var q2=new URLSearchParams({sel:JSON.stringify(legs.map(function(l,i){return bk.items[i];})),sq:key,a:P.a,c:P.c,i:P.i,cabin:st.cabin});location.href='ota-review.html?'+q2.toString();return;}
+    pickLeg(missing[0]);
+  }
   function labelOf(i){return st.tt==='rt'?(i?'Return':'Outbound'):'Trip '+(i+1);}
-  function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">'+labelOf(i)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
+  function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">'+labelOf(i)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+(basketGet().items[i]?' ✓':'')+'</button>';}).join('')+'</div>';}
   function pickLeg(i){st.leg=i;var l=legs[i];st.from=l.from;st.to=l.to;st.dep=l.dep;$('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;all=build();$('#legTabs')&&($('#legTabs').outerHTML=legTabs());render();}
   $('#title').parentNode.insertAdjacentHTML('beforebegin','<div id="legWrap"></div>');
   if(legs.length)$('#legWrap').innerHTML=legTabs();
@@ -321,7 +332,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     var tb=e.target.closest('[data-tab]');if(tb){var box=document.getElementById('d'+tb.dataset.i);box.querySelectorAll('.dtabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb?'true':'false');});box.querySelectorAll('.dp').forEach(function(p){p.classList.toggle('hidden',p.dataset.p!==tb.dataset.tab);});return;}
     var d=e.target.closest('[data-det]');if(d){var p=document.getElementById('d'+d.dataset.det);p.classList.toggle('open');return;}
     var b=e.target.closest('[data-book]');
-    if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr,sq:curQS()});location.href='ota-review.html?'+p.toString();}
+    if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr,sq:curQS()});bookSelect(p);}
   });
   var P={a:Math.max(1,+(q.get('a')||1)),c:+(q.get('c')||0),i:+(q.get('i')||0)};if(P.i>P.a)P.i=P.a;st.pax=plabel();
   function onPax(){st.pax=plabel();render();}
@@ -371,7 +382,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     var b=e.target.closest('[data-book]');if(!b)return;
     var o=shownList[chgIdx], x=o.x;
     var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:x.air,code:x.code,dt:hm(x.dep),at:hm(x.arr),fare:b.dataset.f,price:b.dataset.p,stops:x.stops?'1':'0',dur:dur(x.dur),seat:b.dataset.seat||'',a:P.a,c:P.c,i:P.i,cabin:st.cabin,sq:curQS()});
-    location.href='ota-review.html?'+p.toString();
+    bookSelect(p);
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')$('#chgModal').hidden=true;});
   render();

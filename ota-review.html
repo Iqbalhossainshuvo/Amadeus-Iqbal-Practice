@@ -141,12 +141,14 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   var AP={DMM:'Dammam',DXB:'Dubai',RUH:'Riyadh',JED:'Jeddah',DAC:'Dhaka',BKK:'Bangkok',DOH:'Doha'};
   var q=new URLSearchParams(location.search);
   if(q.get('sq'))$('#chgF').href='ota-results.html?'+q.get('sq');
-  var from=(q.get('from')||'DMM').toUpperCase(), to=(q.get('to')||'DXB').toUpperCase(), dep=q.get('dep')||'2026-12-24';
-  var air=q.get('air')||'Skyline Air', code=q.get('code')||'SK100', dtime=q.get('dt')||'08:15', atime=q.get('at')||'12:30';
-  var fare=q.get('fare')||'Basic', price=+(q.get('price')||0), stops=q.get('stops')||'0', dur=q.get('dur')||'4 Hrs 15 Mins';
   function fmt(s){try{return new Date(s+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'2-digit'});}catch(e){return s;}}
-  $('#route').textContent=(AP[from]||from)+' → '+(AP[to]||to)+' · '+fmt(dep)+' · 1 Adult';
-  $('#segs').innerHTML='<div class="seg"><div><div class="t">'+dtime+'</div><div class="sub">'+fmt(dep)+' · '+from+'</div></div><div class="mid"><b>'+air+'</b> '+code+'<br>'+dur+' · '+(stops==='0'?'Non-stop':'1 stop')+'<br><span class="sub">Fare: '+fare+'</span></div><div style="text-align:right"><div class="t">'+atime+'</div><div class="sub">'+to+'</div></div></div>';
+  var items=null;try{items=q.get('sel')?JSON.parse(q.get('sel')):null;}catch(e){items=null;}
+  if(!items||!items.length){items=[{from:(q.get('from')||'DMM').toUpperCase(),to:(q.get('to')||'DXB').toUpperCase(),dep:q.get('dep')||'2026-12-24',air:q.get('air')||'Skyline Air',code:q.get('code')||'SK100',dt:q.get('dt')||'08:15',at:q.get('at')||'12:30',fare:q.get('fare')||'Basic',price:+(q.get('price')||0),stops:q.get('stops')||'0',dur:q.get('dur')||'4 Hrs 15 Mins',seat:q.get('seat')||''}];}
+  var price=items.reduce(function(s,it){return s+(+it.price||0);},0);
+  var from=items[0].from, to=items[items.length-1].to, dep=items[0].dep;
+  var trip=items.length===1?'One way':items.length===2?'Round trip':'Multi city';
+  $('#route').textContent=trip+' · '+items.map(function(it){return (AP[it.from]||it.from)+' → '+(AP[it.to]||it.to)+' · '+fmt(it.dep);}).join(' | ')+' · 1 Adult';
+  $('#segs').innerHTML=items.map(function(it){return '<div class="seg"><div><div class="t">'+it.dt+'</div><div class="sub">'+fmt(it.dep)+' · '+it.from+'</div></div><div class="mid"><b>'+it.air+'</b> '+it.code+'<br>'+it.dur+' · '+(it.stops==='0'?'Non-stop':'1 stop')+'<br><span class="sub">Fare: '+it.fare+(it.seat?' · Seat '+it.seat:'')+'</span></div><div style="text-align:right"><div class="t">'+it.at+'</div><div class="sub">'+it.to+'</div></div></div>';}).join('');
   var tax=Math.round(price*0.12), addon=0;
   function totals(){
     addon=0;document.querySelectorAll('input[name=ad]:checked').forEach(function(c){addon+=c.value.indexOf('Checked')===0?120:35;});
