@@ -139,6 +139,8 @@ table.rt td:first-child{width:38%;color:var(--muted)}
 .cmb-foot{padding:8px 12px;border-top:1px solid var(--line);text-align:right}
 .cmb .det{padding:0 12px 10px}
 @media (max-width:700px){.trip-r{grid-template-columns:1fr}.cmb-fares .cf{grid-template-columns:1fr auto}}
+.search-sum{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;font-size:13px}
+#sf.collapsed{display:none}
 </style>
 </head>
 <body>
@@ -148,6 +150,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     <a class="on" href="ota-results.html">Flight</a><a href="#" onclick="return false">Hotel</a><a href="#" onclick="return false">Transfers</a><a href="#" onclick="return false">Holidays</a><a href="#" onclick="return false">Visa</a><a href="#" onclick="return false">Insurance</a><a href="#" onclick="return false">More</a>
   </nav>
 </header>
+<div class="search-sum" id="sumBar"><span id="sumText"></span><button type="button" class="btn2" id="sumToggle" aria-expanded="false" aria-controls="sf">Show search</button></div>
 <form class="search" id="sf" onsubmit="return false">
   <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option><option value="mc">Multi city</option></select></div>
   <div class="f pk" style="min-width:150px"><div class="lb">Travellers</div><button type="button" class="pbtn" id="paxBtn" aria-haspopup="dialog" aria-expanded="false">1 Passenger ▾</button><div class="ppanel" id="paxPanel" hidden></div></div>
@@ -408,6 +411,12 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     var b=e.target.closest('[data-rm]');if(b){readRLegs();legs.splice(+b.dataset.rm,1);drawRLegs();}});
   $('#modBtn').addEventListener('click',function(){if($('#tt').value==='mc')readRLegs();location.href='ota-portal.html?'+curQS();});
   setRMode();
+  (function(){var f=$('#sf');f.classList.add('collapsed');
+    function sum(){var t=combinedMode()?((st.tt==='rt'?'Round trip':'Multi city')+' · '+legs.map(function(l){return (AP[l.from]||l.from)+' → '+(AP[l.to]||l.to);}).join(', ')):((AP[st.from]||st.from)+' → '+(AP[st.to]||st.to)+' · '+fmtLong(st.dep)+(st.tt==='rt'&&st.ret?' · return '+fmtLong(st.ret):''));
+      $('#sumText').textContent=t+' · '+plabel()+' · '+$('#cabin').value;}
+    sum();
+    $('#sumToggle').addEventListener('click',function(){var open=f.classList.toggle('collapsed')===false;this.textContent=open?'Hide search':'Show search';this.setAttribute('aria-expanded',String(open));});
+  })();
   $('#sf').addEventListener('submit',function(){
     if($('#tt').value==='mc'){readRLegs();var bad=legs.findIndex(function(l){return !/^[A-Z]{3}$/.test(l.from)||!/^[A-Z]{3}$/.test(l.to)||!l.dep;});
       if(bad>=0){alert('Trip '+(bad+1)+': enter both airport codes and a date.');return;}
