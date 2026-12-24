@@ -110,6 +110,8 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
   $('#from').addEventListener('input',sync);$('#to').addEventListener('input',sync);
   $('#swap').addEventListener('click',function(){var a=$('#from').value;$('#from').value=$('#to').value;$('#to').value=a;sync();});
   $('#go').addEventListener('click',function(){
+    var f0=$('#from').value.toUpperCase(),t0=$('#to').value.toUpperCase(),d0=$('#dep').value;
+    if(/^[A-Z]{3}$/.test(f0)&&/^[A-Z]{3}$/.test(t0)&&d0){var rt=document.querySelector('input[name=tt]:checked').value==='rt';var p0=new URLSearchParams({from:f0,to:t0,dep:d0,tt:rt?'rt':'ow',pax:$('#pax').value,cabin:'Economy'});if(rt)p0.set('ret',$('#ret').value);location.href='ota-results.html?'+p0.toString();return;}
     var f=$('#from').value.toUpperCase(),t=$('#to').value.toUpperCase(),d=$('#dep').value;
     if(!/^[A-Z]{3}$/.test(f)||!/^[A-Z]{3}$/.test(t)){$('#res').innerHTML='<div class="card" style="color:#c0281e">Enter a valid 3-letter airport code for From and To.</div>';return;}
     if(!d){$('#res').innerHTML='<div class="card" style="color:#c0281e">Choose a departure date.</div>';return;}

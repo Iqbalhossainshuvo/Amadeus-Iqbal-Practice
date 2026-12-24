@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OTA Practice Results</title>
+<style>
+:root{--nav:#17294f;--acc:#b9d30a;--ink:#1d2a44;--muted:#66728c;--line:#d6dce8;--bg:#eef1f6;--card:#fff;--blue:#1f5fbf}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--nav);color:#fff}
+.brand{padding:7px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.brand small{font-weight:400;color:#b8c6e6}
+nav{display:flex;gap:2px;overflow-x:auto;padding:0 8px 4px}
+nav a{color:#fff;text-decoration:none;padding:7px 9px;white-space:nowrap;font-size:12.5px;border-bottom:3px solid transparent}
+nav a.on{border-color:var(--acc);color:var(--acc)}
+.search{background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.search .f{border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+.search .lb{font-size:10px;color:var(--muted);text-transform:uppercase}
+.search input,.search select{border:0;outline:0;font:600 14px system-ui,sans-serif;background:transparent;color:var(--ink);width:100%}
+.search input[maxlength]{text-transform:uppercase;width:64px}
+.btn{background:var(--acc);color:#1d2a00;border:0;border-radius:6px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn2{background:#fff;border:1px solid var(--blue);color:var(--blue);border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;padding:14px;max-width:1280px;margin:0 auto}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px}
+.panel h4{margin:10px 0 6px;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.03em}
+.panel h4:first-child{margin-top:0}
+.panel label{display:flex;gap:6px;align-items:center;margin:4px 0;cursor:pointer}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:#fff;cursor:pointer;font-size:12px}
+.chip[aria-pressed=true]{border-color:var(--blue);background:#e8f0ff;color:var(--blue);font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.top h2{font-size:17px;margin:0;font-weight:600}
+.note{background:#fff8d6;border:1px solid #efe08f;border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:12px}
+.sort{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.sort button{border:0;background:none;color:var(--ink);cursor:pointer;padding:4px 6px;font-size:12px}
+.sort button[aria-pressed=true]{font-weight:700;color:var(--blue);text-decoration:underline}
+.fare{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+.fare .main{display:grid;grid-template-columns:150px 1fr 170px;gap:10px;padding:12px;align-items:center}
+@media (max-width:700px){.fare .main{grid-template-columns:1fr}}
+.al b{display:block;font-size:14px}
+.al .sub{font-size:11px;color:var(--muted)}
+.leg{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;text-align:center}
+.leg .t{font-size:18px;font-weight:700}
+.leg .line{position:relative;height:2px;background:#c9d2e4}
+.leg .line span{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#fff;padding:0 4px;font-size:11px;color:var(--muted);white-space:nowrap}
+.price{text-align:right}
+.price .amt{font-size:20px;font-weight:700}
+.price .sub{font-size:11px;color:var(--muted)}
+.fare-opts{border-top:1px solid var(--line);background:#fafbfd}
+.opt{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:9px 12px;align-items:center;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.opt .amt{font-weight:700}
+.det{padding:0 12px 10px;font-size:12px;color:var(--muted);display:none}
+.det.open{display:block}
+.tag{font-size:10px;background:#e8f0ff;color:var(--blue);border-radius:4px;padding:1px 5px;margin-left:4px}
+.hidden{display:none!important}
+.empty{background:#fff;border:1px dashed var(--line);padding:24px;text-align:center;color:var(--muted);border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>TravelDesk <span style="color:var(--acc)">Practice</span></span><small>Demo portal · sample data only</small></div>
+  <nav aria-label="Services">
+    <a class="on" href="ota-results.html">Flight</a><a href="#" onclick="return false">Hotel</a><a href="#" onclick="return false">Transfers</a><a href="#" onclick="return false">Holidays</a><a href="#" onclick="return false">Visa</a><a href="#" onclick="return false">Insurance</a><a href="#" onclick="return false">More</a>
+  </nav>
+</header>
+<form class="search" id="sf" onsubmit="return false">
+  <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option></select></div>
+  <div class="f" style="min-width:120px"><div class="lb">Travellers</div><select id="pax"><option>1 Passenger</option><option>2 Passengers</option></select></div>
+  <div class="f" style="min-width:110px"><div class="lb">Cabin</div><select id="cabin"><option>Economy</option><option>Business</option></select></div>
+  <div class="f"><div class="lb">From</div><input id="from" maxlength="3" value="DMM" aria-label="From"></div>
+  <div class="f"><div class="lb">To</div><input id="to" maxlength="3" value="DXB" aria-label="To"></div>
+  <div class="f"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Depart"></div>
+  <div class="f hidden" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2027-01-02" aria-label="Return"></div>
+  <button class="btn" id="go" type="submit">Search Flights</button>
+</form>
+<div class="wrap">
+  <aside class="panel" aria-label="Filters">
+    <h4>Stops</h4>
+    <div class="chips" id="stopChips"><button class="chip" aria-pressed="true" data-s="any">Any</button><button class="chip" aria-pressed="false" data-s="0">Non-stop</button><button class="chip" aria-pressed="false" data-s="1">1 stop</button></div>
+    <h4>Departure time</h4>
+    <div class="chips" id="depChips"><button class="chip" aria-pressed="true" data-d="any">Any</button><button class="chip" aria-pressed="false" data-d="morning">Morning</button><button class="chip" aria-pressed="false" data-d="evening">Evening</button></div>
+    <h4>Airlines</h4>
+    <div id="airlines"></div>
+    <h4>Fare type</h4>
+    <label><input type="checkbox" class="ft" value="Basic" checked> Basic</label>
+    <label><input type="checkbox" class="ft" value="Flex" checked> Flex</label>
+  </aside>
+  <section aria-live="polite">
+    <div class="top"><h2 id="title"></h2><div class="sort" id="sort"><span>Sort by:</span><button aria-pressed="true" data-k="price">Price</button><button aria-pressed="false" data-k="dep">Departure</button><button aria-pressed="false" data-k="dur">Duration</button></div></div>
+    <div class="note">Creating more than one booking for the same passenger on the same airline may cause an ADM, which the agent is debited for. (Practice notice.)</div>
+    <div id="count" class="sub" style="margin-bottom:8px;color:var(--muted)"></div>
+    <div id="list"></div>
+  </section>
+</div>
+<script>
+(function(){
+  var AP={DMM:'Dammam',DXB:'Dubai',RUH:'Riyadh',JED:'Jeddah',DAC:'Dhaka',BKK:'Bangkok',DOH:'Doha',KHI:'Karachi',DEL:'Delhi'};
+  var AIRS=[['Skyline Air','SK'],['Desert Wings','DW'],['Gulf Connect','GC'],['Nile Air','NA'],['Oasis Airways','OA']];
+  var $=function(s){return document.querySelector(s)};
+  var q=new URLSearchParams(location.search);
+  var st={from:(q.get('from')||'DMM').toUpperCase(),to:(q.get('to')||'DXB').toUpperCase(),dep:q.get('dep')||'2026-12-24',ret:q.get('ret')||'',tt:q.get('tt')||'ow',pax:q.get('pax')||'1 Passenger',cabin:q.get('cabin')||'Economy',stops:'any',dt:'any',sort:'price',air:{}};
+  function seed(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return function(){h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%100000)/100000;};}
+  function hm(m){var h=Math.floor(m/60)%24,mm=m%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm;}
+  function dur(m){return Math.floor(m/60)+' Hrs '+(m%60)+' Mins';}
+  function fmtD(s){try{var d=new Date(s+'T00:00');return d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'2-digit'});}catch(e){return s;}}
+  function build(){
+    var r=seed(st.from+st.to+st.dep+st.cabin), out=[];
+    for(var i=0;i<12;i++){
+      var a=AIRS[Math.floor(r()*AIRS.length)], stops=r()<0.45?0:1, dm=Math.floor(r()*24*60), d=stops?(12+Math.floor(r()*12))*60+Math.floor(r()*60):(3+Math.floor(r()*3))*60+Math.floor(r()*60);
+      var base=(stops?450:700)+Math.floor(r()*900)*(st.cabin==='Business'?2.5:1);
+      var f=[{n:'Basic',p:Math.round(base),bag:'20 kg'},{n:'Flex',p:Math.round(base*1.35),bag:'30 kg'}];
+      out.push({air:a[0],code:a[1]+(100+Math.floor(r()*800)),dep:dm,dur:d,stops:stops,fares:f,arr:(dm+d)%1440,nextDay:(dm+d)>=1440});
+    }
+    return out;
+  }
+  var all=build();
+  function render(){
+    var list=all.filter(function(x){
+      if(st.stops!=='any'&&x.stops!==+st.stops)return false;
+      if(st.dt==='morning'&&!(x.dep<720))return false;
+      if(st.dt==='evening'&&!(x.dep>=720))return false;
+      if(Object.keys(st.air).length&&!st.air[x.air])return false;
+      return true;
+    }).map(function(x){var fs=x.fares.filter(function(f){return document.querySelector('.ft[value="'+f.n+'"]').checked;});return {x:x,fares:fs};}).filter(function(o){return o.fares.length;});
+    list.sort(function(a,b){
+      if(st.sort==='dep')return a.x.dep-b.x.dep;
+      if(st.sort==='dur')return a.x.dur-b.x.dur;
+      return Math.min.apply(null,a.fares.map(function(f){return f.p}))-Math.min.apply(null,b.fares.map(function(f){return f.p}));
+    });
+    $('#title').textContent='Flights from '+(AP[st.from]||st.from)+' → '+(AP[st.to]||st.to);
+    $('#count').textContent='Showing '+list.length+' of '+all.length+' fares found';
+    if(!list.length){$('#list').innerHTML='<div class="empty">No fares match these filters.</div>';return;}
+    $('#list').innerHTML=list.map(function(o,idx){
+      var x=o.x,mn=Math.min.apply(null,o.fares.map(function(f){return f.p}));
+      var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><button class="btn" type="button" data-book="1">Book Now</button></div>';}).join('');
+      return '<div class="fare"><div class="main">'+
+        '<div class="al"><b>'+x.air+'</b><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
+        '<div class="leg"><div><div class="t">'+hm(x.dep)+'</div><div class="sub">'+st.from+'</div></div>'+
+        '<div><div class="line"><span>'+dur(x.dur)+(x.stops?' · via '+(st.to==='DXB'?'Riyadh':'Jeddah'):' · Non-stop')+'</span></div></div>'+
+        '<div><div class="t">'+hm(x.arr)+(x.nextDay?' <small>+1</small>':'')+'</div><div class="sub">'+st.to+'</div></div></div>'+
+        '<div class="price"><div class="sub">from</div><div class="amt">SAR '+mn+'</div><div class="sub">'+fmtD(st.dep)+' · '+st.pax+'</div><button class="btn2" type="button" data-det="'+idx+'">Flight details ▾</button></div>'+
+        '</div><div class="fare-opts">'+opts+'</div><div class="det" id="d'+idx+'">Sample itinerary for practice. Times and fares are not real.</div></div>';
+    }).join('');
+  }
+  function setPressed(group,el){group.forEach(function(b){b.setAttribute('aria-pressed',b===el?'true':'false');});}
+  document.getElementById('stopChips').addEventListener('click',function(e){var b=e.target.closest('[data-s]');if(!b)return;st.stops=b.dataset.s;setPressed([].slice.call(this.children),b);render();});
+  document.getElementById('depChips').addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;st.dt=b.dataset.d;setPressed([].slice.call(this.children),b);render();});
+  document.getElementById('sort').addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;st.sort=b.dataset.k;setPressed([].slice.call(this.querySelectorAll('button')),b);render();});
+  document.querySelectorAll('.ft').forEach(function(c){c.addEventListener('change',render);});
+  $('#airlines').innerHTML=AIRS.map(function(a){return '<label><input type="checkbox" class="al-f" value="'+a[0]+'"> '+a[0]+'</label>';}).join('');
+  document.querySelectorAll('.al-f').forEach(function(c){c.addEventListener('change',function(){st.air={};document.querySelectorAll('.al-f:checked').forEach(function(k){st.air[k.value]=true;});render();});});
+  $('#list').addEventListener('click',function(e){
+    var d=e.target.closest('[data-det]');if(d){var p=document.getElementById('d'+d.dataset.det);p.classList.toggle('open');return;}
+    var b=e.target.closest('[data-book]');if(b){alert('Practice only: booking is not available in this demo.');}
+  });
+  if(!/Passenger/.test(st.pax))st.pax=/^2/.test(st.pax)?'2 Passengers':'1 Passenger';
+  $('#tt').value=st.tt;$('#pax').value=st.pax;$('#cabin').value=st.cabin;
+  $('#retBox').classList.toggle('hidden',st.tt!=='rt');
+  $('#tt').addEventListener('change',function(){$('#retBox').classList.toggle('hidden',this.value!=='rt');});
+  $('#sf').addEventListener('submit',function(){var p=new URLSearchParams({from:$('#from').value.toUpperCase(),to:$('#to').value.toUpperCase(),dep:$('#dep').value,tt:$('#tt').value,pax:$('#pax').value,cabin:$('#cabin').value});if($('#tt').value==='rt')p.set('ret',$('#ret').value);location.search='?'+p.toString();});
+  $('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;if(st.ret)$('#ret').value=st.ret;
+  render();
+})();
+</script>
+</body>
+</html>
