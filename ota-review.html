@@ -53,7 +53,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
     <a class="on" href="ota-results.html">Flight</a><a href="#" onclick="return false">Hotel</a><a href="#" onclick="return false">Transfers</a><a href="#" onclick="return false">Holidays</a><a href="#" onclick="return false">Visa</a><a href="#" onclick="return false">Insurance</a><a href="#" onclick="return false">More</a>
   </nav>
 </header>
-<div class="steps"><b>1 Search</b> → <b>2 Select fare</b> → <b>3 Review and pay</b> · Practice flow, no real booking is made</div>
+<div class="steps"><a id="chgF" href="ota-results.html" style="float:right;border:1px solid var(--blue);color:var(--blue);border-radius:6px;padding:4px 10px;text-decoration:none;font-weight:600">Change Flight</a><b>1 Search</b> → <b>2 Select fare</b> → <b>3 Review and pay</b> · Practice flow, no real booking is made</div>
 <div class="wrap">
   <div>
     <section class="card" aria-labelledby="rv">
@@ -140,6 +140,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   var $=function(s){return document.querySelector(s)};
   var AP={DMM:'Dammam',DXB:'Dubai',RUH:'Riyadh',JED:'Jeddah',DAC:'Dhaka',BKK:'Bangkok',DOH:'Doha'};
   var q=new URLSearchParams(location.search);
+  if(q.get('sq'))$('#chgF').href='ota-results.html?'+q.get('sq');
   var from=(q.get('from')||'DMM').toUpperCase(), to=(q.get('to')||'DXB').toUpperCase(), dep=q.get('dep')||'2026-12-24';
   var air=q.get('air')||'Skyline Air', code=q.get('code')||'SK100', dtime=q.get('dt')||'08:15', atime=q.get('at')||'12:30';
   var fare=q.get('fare')||'Basic', price=+(q.get('price')||0), stops=q.get('stops')||'0', dur=q.get('dur')||'4 Hrs 15 Mins';

@@ -143,10 +143,11 @@ table.rt td:first-child{width:38%;color:var(--muted)}
   <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option><option value="mc">Multi city</option></select></div>
   <div class="f pk" style="min-width:150px"><div class="lb">Travellers</div><button type="button" class="pbtn" id="paxBtn" aria-haspopup="dialog" aria-expanded="false">1 Passenger ▾</button><div class="ppanel" id="paxPanel" hidden></div></div>
   <div class="f" style="min-width:110px"><div class="lb">Cabin</div><select id="cabin"><option>Economy</option><option>Premium Economy</option><option>Business</option><option>First Class</option></select></div>
-  <div class="f"><div class="lb">From</div><input id="from" maxlength="3" value="DMM" aria-label="From"></div>
+  <span id="rOD" style="display:contents"><div class="f"><div class="lb">From</div><input id="from" maxlength="3" value="DMM" aria-label="From"></div>
   <div class="f"><div class="lb">To</div><input id="to" maxlength="3" value="DXB" aria-label="To"></div>
   <div class="f"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Depart"></div>
-  <div class="f hidden" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2027-01-02" aria-label="Return"></div>
+  <div class="f hidden" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2027-01-02" aria-label="Return"></div></span>
+  <div id="rLegs" hidden style="width:100%"></div>
   <button class="btn" id="go" type="submit">Search Flights</button>
 </form>
 <div class="wrap">
@@ -162,7 +163,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     <label><input type="checkbox" class="ft" value="Flex" checked> Flex</label>
   </aside>
   <section aria-live="polite">
-    <div class="top"><h2 id="title"></h2><div class="sort" id="sort"><span>Sort by:</span><button aria-pressed="true" data-k="price">Price</button><button aria-pressed="false" data-k="dep">Departure</button><button aria-pressed="false" data-k="dur">Duration</button></div></div>
+    <div class="top"><h2 id="title"></h2><button class="btn2" type="button" id="modBtn">Modify search</button><div class="sort" id="sort"><span>Sort by:</span><button aria-pressed="true" data-k="price">Price</button><button aria-pressed="false" data-k="dep">Departure</button><button aria-pressed="false" data-k="dur">Duration</button></div></div>
     <div class="note">Creating more than one booking for the same passenger on the same airline may cause an ADM, which the agent is debited for. (Practice notice.)</div>
     <div id="count" class="sub" style="margin-bottom:8px;color:var(--muted)"></div>
     <div id="list"></div>
@@ -214,7 +215,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
       var x=o.x,mn=Math.min.apply(null,o.fares.map(function(f){return f.p}));
       var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><div style="display:flex;gap:6px"><button class="btn2 hold" type="button" data-hold="1">Hold</button><button class="btn" type="button" data-book="1" data-f="'+f.n+'" data-p="'+f.p+'">Book Now</button></div></div>';}).join('');
       return '<div class="fare"><div class="main">'+
-        '<div class="al"><b>'+x.air+'</b><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
+        '<div class="al"><b>'+x.air+'</b><div class="sub">'+dname(st.from)+' → '+dname(st.to)+(legs.length?' · Trip '+(st.leg+1):'')+'</div><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
         '<div class="leg"><div><div class="t">'+hm(x.dep)+'</div><div class="sub">'+st.from+'</div></div>'+
         '<div><div class="line"><span>'+dur(x.dur)+(x.stops?' · via '+(st.to==='DXB'?'Riyadh':'Jeddah'):' · Non-stop')+'</span></div></div>'+
         '<div><div class="t">'+hm(x.arr)+(x.nextDay?' <small>+1</small>':'')+'</div><div class="sub">'+st.to+'</div></div></div>'+
@@ -317,14 +318,32 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     var tb=e.target.closest('[data-tab]');if(tb){var box=document.getElementById('d'+tb.dataset.i);box.querySelectorAll('.dtabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb?'true':'false');});box.querySelectorAll('.dp').forEach(function(p){p.classList.toggle('hidden',p.dataset.p!==tb.dataset.tab);});return;}
     var d=e.target.closest('[data-det]');if(d){var p=document.getElementById('d'+d.dataset.det);p.classList.toggle('open');return;}
     var b=e.target.closest('[data-book]');
-    if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr});location.href='ota-review.html?'+p.toString();}
+    if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr,sq:curQS()});location.href='ota-review.html?'+p.toString();}
   });
   var P={a:Math.max(1,+(q.get('a')||1)),c:+(q.get('c')||0),i:+(q.get('i')||0)};if(P.i>P.a)P.i=P.a;st.pax=plabel();
   function onPax(){st.pax=plabel();render();}
   $('#tt').value=st.tt;$('#cabin').value=st.cabin;
   $('#retBox').classList.toggle('hidden',st.tt!=='rt');
   $('#tt').addEventListener('change',function(){$('#retBox').classList.toggle('hidden',this.value!=='rt');});
-  $('#sf').addEventListener('submit',function(){var p=new URLSearchParams({from:$('#from').value.toUpperCase(),to:$('#to').value.toUpperCase(),dep:$('#dep').value,tt:$('#tt').value,a:P.a,c:P.c,i:P.i,cabin:$('#cabin').value});if($('#tt').value==='rt')p.set('ret',$('#ret').value);location.search='?'+p.toString();});
+  function curQS(){var tt=$('#tt').value,p=new URLSearchParams();
+    if(tt==='mc'){p.set('tt','mc');p.set('legs',legs.map(function(l){return l.from+','+l.to+','+l.dep;}).join('|'));}
+    else{p.set('tt',tt);p.set('from',st.from);p.set('to',st.to);p.set('dep',st.dep);if(tt==='rt')p.set('ret',$('#ret').value);}
+    p.set('a',P.a);p.set('c',P.c);p.set('i',P.i);p.set('cabin',$('#cabin').value);return p.toString();}
+  function drawRLegs(){$('#rLegs').innerHTML=legs.map(function(l,i){return '<div class="row3" style="margin-bottom:6px" data-i="'+i+'"><div class="f"><div class="lb">Trip '+(i+1)+' from</div><input class="lf" maxlength="3" value="'+l.from+'"></div><div class="f"><div class="lb">To</div><input class="lt" maxlength="3" value="'+l.to+'" placeholder="Select a city"></div><div class="f"><div class="lb">Depart</div><input class="ld" type="date" value="'+l.dep+'"></div>'+(i>1?'<button type="button" class="btn2" data-rm="'+i+'">Remove</button>':'')+'</div>';}).join('')+'<button type="button" class="btn2" id="rAdd"'+(legs.length>=4?' disabled':'')+'>+ Add flight</button>';}
+  function readRLegs(){document.querySelectorAll('#rLegs [data-i]').forEach(function(r){var i=+r.dataset.i;legs[i]={from:r.querySelector('.lf').value.toUpperCase(),to:r.querySelector('.lt').value.toUpperCase(),dep:r.querySelector('.ld').value};});}
+  function setRMode(){var mc=$('#tt').value==='mc';$('#rOD').classList.toggle('hidden',mc);$('#rLegs').hidden=!mc;$('#retBox').classList.toggle('hidden',mc||$('#tt').value!=='rt');
+    if(mc){if(!legs.length)legs=[{from:st.from,to:st.to,dep:st.dep},{from:st.to,to:'',dep:st.dep}];drawRLegs();}}
+  $('#tt').addEventListener('change',setRMode);
+  $('#rLegs').addEventListener('click',function(e){
+    if(e.target.closest('#rAdd')){readRLegs();if(legs.length<4){legs.push({from:legs[legs.length-1].to,to:'',dep:legs[legs.length-1].dep});drawRLegs();}return;}
+    var b=e.target.closest('[data-rm]');if(b){readRLegs();legs.splice(+b.dataset.rm,1);drawRLegs();}});
+  $('#modBtn').addEventListener('click',function(){if($('#tt').value==='mc')readRLegs();location.href='ota-portal.html?'+curQS();});
+  setRMode();
+  $('#sf').addEventListener('submit',function(){
+    if($('#tt').value==='mc'){readRLegs();var bad=legs.findIndex(function(l){return !/^[A-Z]{3}$/.test(l.from)||!/^[A-Z]{3}$/.test(l.to)||!l.dep;});
+      if(bad>=0){alert('Trip '+(bad+1)+': enter both airport codes and a date.');return;}
+      location.search='?'+curQS();return;}
+    var p=new URLSearchParams({from:$('#from').value.toUpperCase(),to:$('#to').value.toUpperCase(),dep:$('#dep').value,tt:$('#tt').value,a:P.a,c:P.c,i:P.i,cabin:$('#cabin').value});if($('#tt').value==='rt')p.set('ret',$('#ret').value);location.search='?'+p.toString();});
   $('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;if(st.ret)$('#ret').value=st.ret;
 
   function plabel(){var t=[P.a+(P.a>1?' Adults':' Adult')];if(P.c)t.push(P.c+(P.c>1?' Children':' Child'));if(P.i)t.push(P.i+(P.i>1?' Infants':' Infant'));return t.join(', ');}
@@ -348,7 +367,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     var pk=e.target.closest('[data-pick]');if(pk){chosen=seatById(pk.dataset.pick);$('#fareList').innerHTML=fareListHTML(chosen,shownList[chgIdx]);return;}
     var b=e.target.closest('[data-book]');if(!b)return;
     var o=shownList[chgIdx], x=o.x;
-    var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:x.air,code:x.code,dt:hm(x.dep),at:hm(x.arr),fare:b.dataset.f,price:b.dataset.p,stops:x.stops?'1':'0',dur:dur(x.dur),seat:b.dataset.seat||'',a:P.a,c:P.c,i:P.i,cabin:st.cabin});
+    var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:x.air,code:x.code,dt:hm(x.dep),at:hm(x.arr),fare:b.dataset.f,price:b.dataset.p,stops:x.stops?'1':'0',dur:dur(x.dur),seat:b.dataset.seat||'',a:P.a,c:P.c,i:P.i,cabin:st.cabin,sq:curQS()});
     location.href='ota-review.html?'+p.toString();
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')$('#chgModal').hidden=true;});
