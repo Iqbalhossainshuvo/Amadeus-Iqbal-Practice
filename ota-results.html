@@ -121,6 +121,15 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
 .lg.av{background:#fff}.lg.bk{background:#d9dde5;border-color:#c3c9d4}.lg.sel{background:var(--blue);border-color:var(--blue)}
 .seatinfo{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:8px}
 .seatinfo.si{border-style:solid}
+.frow{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.fr-top{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}
+.fr-p{font-weight:700}
+.fr-det{margin-top:8px;font-size:13px}
+.fr-det summary{cursor:pointer;color:var(--blue);font-weight:600}
+table.rt{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+table.rt td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
+table.rt td:first-child{width:38%;color:var(--muted)}
+@media (max-width:640px){.fr-top{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -258,10 +267,19 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
   }
   function seatById(id){var f=null;curSeats.forEach(function(rw){rw.seats.forEach(function(s){if(s.id===id)f=s;});});return f;}
   function seatInfoHTML(s){return '<div class="si"><b>Seat '+s.id+'</b> · '+s.cab+' · '+s.pos+(s.extra?' · Extra legroom':'')+'<div class="sub">Seat fee: '+(s.fee?'SAR '+s.fee:'included')+'</div><button type="button" class="btn2" data-pick="'+s.id+'" style="margin-top:6px">Select this seat</button></div>';}
+  var RULES={
+    'Economy':{ck:'20 kg',cab:'7 kg',meal:'Purchase on board',seat:'Standard seat, fee applies',chg:'Allowed up to 4 hours before departure. Fee SAR 150 plus fare difference.',can:'Up to 24 hours before departure: refund minus SAR 200. Within 24 hours: no refund.',ref:'To original payment method, 7 to 14 working days.',name:'Name change not permitted.',ns:'No refund for no-show.',lounge:'Not included',prio:'Not included'},
+    'Premium Economy':{ck:'30 kg',cab:'8 kg',meal:'Included',seat:'Extra legroom',chg:'Allowed up to 3 hours before departure. Fee SAR 75 plus fare difference.',can:'Up to 12 hours before departure: refund minus SAR 120. Within 12 hours: no refund.',ref:'To original payment method, 7 to 14 working days.',name:'Name change not permitted.',ns:'No refund for no-show.',lounge:'Not included',prio:'Priority check-in'},
+    'Business':{ck:'40 kg',cab:'10 kg',meal:'Full meal service',seat:'Lie-flat seat',chg:'Free change up to 2 hours before departure, subject to fare difference.',can:'Up to 6 hours before departure: refund minus SAR 50. Within 6 hours: no refund.',ref:'To original payment method, 7 to 14 working days.',name:'Name change not permitted.',ns:'No refund for no-show.',lounge:'Lounge access included',prio:'Priority check-in and boarding'},
+    'First Class':{ck:'50 kg',cab:'12 kg',meal:'Full meal service with à la carte menu',seat:'Private suite',chg:'Free change up to 1 hour before departure, subject to fare difference.',can:'Up to 24 hours before departure: full refund. Within 24 hours: refund minus SAR 100.',ref:'To original payment method, 3 to 7 working days.',name:'Name change not permitted.',ns:'Refund minus SAR 100 for no-show.',lounge:'Lounge access and chauffeur transfer',prio:'Priority check-in, boarding and baggage'}
+  };
+  function ruleTable(c,seatId){var r=RULES[c];return '<table class="rt"><tr><td>Checked baggage</td><td>'+r.ck+'</td></tr><tr><td>Cabin baggage</td><td>'+r.cab+'</td></tr><tr><td>Meal</td><td>'+r.meal+'</td></tr><tr><td>Seat '+seatId+'</td><td>'+r.seat+'</td></tr><tr><td>Lounge</td><td>'+r.lounge+'</td></tr><tr><td>Priority</td><td>'+r.prio+'</td></tr><tr><td>Changes (time rule)</td><td>'+r.chg+'</td></tr><tr><td>Cancellation (time rule)</td><td>'+r.can+'</td></tr><tr><td>Refund</td><td>'+r.ref+'</td></tr><tr><td>Name change</td><td>'+r.name+'</td></tr><tr><td>No-show</td><td>'+r.ns+'</td></tr></table>';}
   function fareListHTML(s,o){
     var base=o.fares[0].p;
     var list=s.cab==='Business'?CLS.filter(function(c){return c[0]==='Business'||c[0]==='First Class';}):CLS.filter(function(c){return c[0]==='Economy'||c[0]==='Premium Economy';});
-    var rows=list.map(function(c){var p=Math.round(base*c[1])+s.fee;return '<div class="crow"><div><b>'+c[0]+'</b><div class="sub">Seat '+s.id+' · incl. seat fee SAR '+s.fee+'</div></div><span>SAR '+p+'</span><button class="btn" type="button" data-book="1" data-f="'+c[0]+'" data-p="'+p+'" data-seat="'+s.id+'">Book Now</button></div>';}).join('');
+    var rows=list.map(function(c){var p=Math.round(base*c[1])+s.fee;
+      return '<div class="frow"><div class="fr-top"><div><b>'+c[0]+'</b><div class="sub">Seat '+s.id+' · incl. seat fee SAR '+s.fee+'</div></div><span class="fr-p">SAR '+p+'</span><button class="btn" type="button" data-book="1" data-f="'+c[0]+'" data-p="'+p+'" data-seat="'+s.id+'">Book Now</button></div>'+
+        '<details class="fr-det"><summary>Fare details, baggage and time rules</summary>'+ruleTable(c[0],s.id)+'</details></div>';}).join('');
     return '<b>Fares for seat '+s.id+'</b><div style="margin-top:8px">'+rows+'</div>';
   }
   function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">Trip '+(i+1)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
