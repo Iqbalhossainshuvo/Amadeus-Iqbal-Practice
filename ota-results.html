@@ -106,6 +106,21 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
 .crow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
 .crow.on{border-color:var(--blue);background:#f4f8ff}
 @media (max-width:640px){.cseg{grid-template-columns:1fr}.conn{padding-left:0}}
+.smap{overflow-x:auto;padding:6px 0}
+.sm-cab{font-weight:700;font-size:12px;color:var(--muted);margin:8px 0 4px;text-transform:uppercase}
+.srow{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.srow .rn{width:22px;text-align:right;font-size:11px;color:var(--muted)}
+.srow .aisle{width:18px}
+.seat{width:30px;height:30px;border:1px solid #9fb4d8;border-radius:7px 7px 4px 4px;background:#fff;color:var(--ink);font:600 11px system-ui,sans-serif;cursor:pointer;padding:0}
+.seat:hover{background:#e8f0ff}
+.seat.bk{background:#d9dde5;border-color:#c3c9d4;color:#9aa3b2;cursor:not-allowed}
+.seat.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.sm-leg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 0}
+.sm-leg span{display:flex;align-items:center;gap:5px}
+.lg{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #9fb4d8}
+.lg.av{background:#fff}.lg.bk{background:#d9dde5;border-color:#c3c9d4}.lg.sel{background:var(--blue);border-color:var(--blue)}
+.seatinfo{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:8px}
+.seatinfo.si{border-style:solid}
 </style>
 </head>
 <body>
@@ -207,14 +222,47 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
     var d1=Math.floor(x.dur*0.45), lay=90, d2=Math.max(30,x.dur-d1-lay), a1=(x.dep+d1)%1440, dep2=(a1+lay)%1440;
     return leg(st.from,via,x.dep,d1,dname(st.from),viaName,x.code)+'<div class="conn">Connecting time: '+dur(lay)+'</div>'+leg(via,st.to,dep2,d2,viaName,dname(st.to),x.code.replace(/\d+$/,function(n){return String(+n+1);}));
   }
+  var curSeats=[],chosen=null,chgFare=0;
+  function seatRng(code){var h=7;for(var i=0;i<code.length;i++){h=(Math.imul(h,31)+code.charCodeAt(i))|0;}return function(){h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%10000)/10000;};}
+  function seatsOf(x){
+    var r=seatRng(x.code),rows=[],n;
+    for(n=1;n<=4;n++)rows.push({n:n,cab:'Business',letters:['A','C','D','F']});
+    for(n=10;n<=27;n++)rows.push({n:n,cab:'Economy',letters:['A','B','C','D','E','F']});
+    rows.forEach(function(rw){rw.seats=rw.letters.map(function(L){
+      var pos=(L==='A'||L==='F')?'Window':(L==='C'||L==='D')?'Aisle':'Middle';
+      var fee=rw.cab==='Business'?0:(pos==='Window'?40:pos==='Aisle'?30:0)+(rw.n===12?60:0);
+      return {id:rw.n+L,row:rw.n,letter:L,cab:rw.cab,pos:pos,fee:fee,extra:rw.n===12&&rw.cab==='Economy',booked:r()<0.3};});});
+    return rows;
+  }
+  function seatMapHTML(rows){
+    var h='',lastCab='';
+    rows.forEach(function(rw){
+      if(rw.cab!==lastCab){h+='<div class="sm-cab">'+rw.cab+'</div>';lastCab=rw.cab;}
+      h+='<div class="srow"><span class="rn">'+rw.n+'</span>';
+      rw.seats.forEach(function(s){if(s.letter==='D')h+='<span class="aisle"></span>';
+        h+='<button type="button" class="seat'+(s.booked?' bk':'')+'" data-seat="'+s.id+'"'+(s.booked?' disabled aria-label="Seat '+s.id+' booked"':' aria-label="Seat '+s.id+' available"')+'>'+s.letter+'</button>';});
+      h+='</div>';
+    });
+    return h;
+  }
   function chgHTML(o,idx){
-    var x=o.x, base=o.fares[0].p, rows=CLS.map(function(c,i){var p=Math.round(base*c[1]);return '<div class="crow'+(i===0?' on':'')+'" data-cls="'+i+'"><b>'+c[0]+'</b><span>SAR '+p+'</span><button class="btn" type="button" data-book="1" data-f="'+c[0]+'" data-p="'+p+'">Book Now</button></div>';}).join('');
+    var x=o.x; curSeats=seatsOf(x); chosen=null;
+    var avail=0; curSeats.forEach(function(rw){rw.seats.forEach(function(s){if(!s.booked)avail++;});});
+    var legend='<div class="sm-leg"><span><i class="lg av"></i>Available</span><span><i class="lg bk"></i>Booked</span><span><i class="lg sel"></i>Selected</span></div>';
     return '<div class="mdl-head"><b>Change Booking Class</b><button type="button" data-close="1" aria-label="Close">×</button></div>'+
       '<button type="button" class="mdl-back" data-close="1">‹ Back</button>'+
-      '<div class="mdl-card"><div class="mdl-top"><div><b>'+x.air+'</b> · '+x.code+'<div class="sub">'+dname(st.from)+' → '+dname(st.to)+' · '+(x.stops?x.stops+' stops':'Non-stop')+' · '+dur(x.dur)+'</div></div><div class="sub">Available seats: '+((x.dep%9)+1)+'</div></div>'+
-      '<div class="mdl-tabs"><span class="on">'+st.from+' → '+st.to+'</span><span>Fare summary and rules</span><span>Baggage and inclusions</span></div>'+
+      '<div class="mdl-card"><div class="mdl-top"><div><b>'+x.air+'</b> · '+x.code+'<div class="sub">'+dname(st.from)+' → '+dname(st.to)+' · '+(x.stops?x.stops+' stop':'Non-stop')+' · '+dur(x.dur)+'</div></div><div class="sub">Available seats: '+avail+'</div></div>'+
       '<div class="mdl-dep">DEPART · '+st.from+' → '+st.to+' · '+(x.stops?x.stops+' stop':'Non-stop')+' · '+dur(x.dur)+'</div>'+segsHTML(x)+'</div>'+
-      '<div class="mdl-classes"><div class="sub" style="margin-bottom:6px">Choose a cabin class</div>'+rows+'</div>';
+      '<div class="mdl-card"><b>Select your seat</b>'+legend+'<div class="smap" id="smap">'+seatMapHTML(curSeats)+'</div><div id="seatInfo" class="seatinfo sub">Click an available seat to see its details.</div></div>'+
+      '<div class="mdl-card" id="fareList"><div class="sub">Select a seat to see the fares for it.</div></div>';
+  }
+  function seatById(id){var f=null;curSeats.forEach(function(rw){rw.seats.forEach(function(s){if(s.id===id)f=s;});});return f;}
+  function seatInfoHTML(s){return '<div class="si"><b>Seat '+s.id+'</b> · '+s.cab+' · '+s.pos+(s.extra?' · Extra legroom':'')+'<div class="sub">Seat fee: '+(s.fee?'SAR '+s.fee:'included')+'</div><button type="button" class="btn2" data-pick="'+s.id+'" style="margin-top:6px">Select this seat</button></div>';}
+  function fareListHTML(s,o){
+    var base=o.fares[0].p;
+    var list=s.cab==='Business'?CLS.filter(function(c){return c[0]==='Business'||c[0]==='First Class';}):CLS.filter(function(c){return c[0]==='Economy'||c[0]==='Premium Economy';});
+    var rows=list.map(function(c){var p=Math.round(base*c[1])+s.fee;return '<div class="crow"><div><b>'+c[0]+'</b><div class="sub">Seat '+s.id+' · incl. seat fee SAR '+s.fee+'</div></div><span>SAR '+p+'</span><button class="btn" type="button" data-book="1" data-f="'+c[0]+'" data-p="'+p+'" data-seat="'+s.id+'">Book Now</button></div>';}).join('');
+    return '<b>Fares for seat '+s.id+'</b><div style="margin-top:8px">'+rows+'</div>';
   }
   function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">Trip '+(i+1)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
   function pickLeg(i){st.leg=i;var l=legs[i];st.from=l.from;st.to=l.to;st.dep=l.dep;$('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;all=build();$('#legTabs')&&($('#legTabs').outerHTML=legTabs());render();}
@@ -276,9 +324,13 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
   $('#chgModal').addEventListener('click',function(e){
     if(e.target===this){this.hidden=true;return;}
     if(e.target.closest('[data-close]')){this.hidden=true;return;}
+    var sb=e.target.closest('.smap [data-seat]');if(sb&&!sb.disabled){var sv=seatById(sb.dataset.seat);
+      document.querySelectorAll('#smap .seat.sel').forEach(function(b){b.classList.remove('sel');});sb.classList.add('sel');
+      $('#seatInfo').className='seatinfo';$('#seatInfo').innerHTML=seatInfoHTML(sv);return;}
+    var pk=e.target.closest('[data-pick]');if(pk){chosen=seatById(pk.dataset.pick);$('#fareList').innerHTML=fareListHTML(chosen,shownList[chgIdx]);return;}
     var b=e.target.closest('[data-book]');if(!b)return;
     var o=shownList[chgIdx], x=o.x;
-    var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:x.air,code:x.code,dt:hm(x.dep),at:hm(x.arr),fare:b.dataset.f,price:b.dataset.p,stops:x.stops?'1':'0',dur:dur(x.dur),a:P.a,c:P.c,i:P.i,cabin:st.cabin});
+    var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:x.air,code:x.code,dt:hm(x.dep),at:hm(x.arr),fare:b.dataset.f,price:b.dataset.p,stops:x.stops?'1':'0',dur:dur(x.dur),seat:b.dataset.seat||'',a:P.a,c:P.c,i:P.i,cabin:st.cabin});
     location.href='ota-review.html?'+p.toString();
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')$('#chgModal').hidden=true;});
