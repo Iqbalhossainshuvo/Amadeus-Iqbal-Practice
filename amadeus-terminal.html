@@ -49,12 +49,36 @@ pre.resp{margin:0 0 6px;white-space:pre;font:inherit;line-height:1.38;overflow-x
  .rail{flex-direction:row;justify-content:center;border-left:0;border-top:1px solid var(--line);padding:8px}
  .tab{margin-left:0}
 }
+.mwrap{position:relative}
+.menu{position:absolute;top:calc(100% + 4px);left:0;min-width:250px;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px rgba(20,35,70,.18);padding:4px 0;z-index:50}
+.menu[hidden]{display:none}
+.menu .mi{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;background:none;border:0;padding:8px 14px;text-align:left;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);cursor:pointer}
+.menu .mi:hover,.menu .mi:focus-visible{background:#e8efff;outline:none}
+.menu .mi .kb{font-size:12px;color:var(--muted)}
+.menu .sep{height:1px;background:var(--line);margin:4px 0}
 </style>
 </head>
 <body>
 <div class="topbar" role="banner">
-  <button class="btn-start" type="button">Start &#9662;</button>
-  <button class="btn-app" type="button">Apps &#9662;</button>
+  <div class="mwrap">
+    <button class="btn-start" type="button" id="btnStart" aria-haspopup="menu" aria-expanded="false" aria-controls="menuStart">Start &#9662;</button>
+    <div class="menu" id="menuStart" role="menu" aria-labelledby="btnStart" hidden>
+      <button class="mi" role="menuitem" type="button" data-act="cmd"><span>&gt;_ Command page</span><span class="kb">Ctrl + Alt + Shift + C</span></button>
+      <button class="mi" role="menuitem" type="button" data-act="na" data-name="BOOKING"><span>Booking</span></button>
+      <button class="mi" role="menuitem" type="button" data-act="na" data-name="PROFILES"><span>Profiles</span></button>
+      <button class="mi" role="menuitem" type="button" data-act="print"><span>Print</span></button>
+    </div>
+  </div>
+  <div class="mwrap">
+    <button class="btn-app" type="button" id="btnApps" aria-haspopup="menu" aria-expanded="false" aria-controls="menuApps">Apps &#9662;</button>
+    <div class="menu" id="menuApps" role="menu" aria-labelledby="btnApps" hidden>
+      <button class="mi" role="menuitem" type="button" data-act="na" data-name="FLIGHT SCHEDULER"><span>Flight Scheduler</span></button>
+      <div class="sep" role="separator"></div>
+      <button class="mi" role="menuitem" type="button" data-act="new"><span>&gt;_ new command page</span></button>
+      <button class="mi" role="menuitem" type="button" data-act="na" data-name="NEW AIR"><span>Air Icon New Air</span></button>
+      <button class="mi" role="menuitem" type="button" data-act="na" data-name="QUICK ACTION"><span>+ Customize Quick Action</span></button>
+    </div>
+  </div>
   <span class="ibtn" aria-hidden="true">&gt;_</span>
   <span class="ibtn" aria-hidden="true">&#9992;</span>
   <span class="ibtn" aria-hidden="true">+</span>
@@ -1258,6 +1282,27 @@ init();
 
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-run]');if(!b)return;e.preventDefault();run(b.dataset.run);});
 
+</script>
+<script>
+(function(){
+  var menus=[['btnStart','menuStart'],['btnApps','menuApps']];
+  function closeAll(except){menus.forEach(function(m){if(m[1]===except)return;document.getElementById(m[1]).hidden=true;document.getElementById(m[0]).setAttribute('aria-expanded','false');});}
+  function toggle(bid,mid){var b=document.getElementById(bid),d=document.getElementById(mid);var open=d.hidden;closeAll(mid);d.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){var f=d.querySelector('[role=menuitem]');if(f)f.focus();}}
+  menus.forEach(function(m){document.getElementById(m[0]).addEventListener('click',function(e){e.stopPropagation();toggle(m[0],m[1]);});
+    document.getElementById(m[1]).addEventListener('keydown',function(e){if(e.key==='Escape'){closeAll();document.getElementById(m[0]).focus();}});});
+  document.addEventListener('click',function(e){if(!e.target.closest('.mwrap'))closeAll();});
+  function act(a,name){
+    closeAll();
+    if(a==='cmd'){placePrompt();}
+    else if(a==='new'){newBlock(null);out('NEW COMMAND PAGE');placePrompt();}
+    else if(a==='print'){window.print();}
+    else{newBlock(null);out(name+' - NOT AVAILABLE IN PRACTICE MODE');placePrompt();}
+  }
+  document.querySelectorAll('.menu [role=menuitem]').forEach(function(it){it.addEventListener('click',function(){act(it.dataset.act,it.dataset.name);});});
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey&&e.altKey&&e.shiftKey&&(e.code==='KeyC'||e.key==='C'||e.key==='c')){e.preventDefault();act('cmd');}
+  });
+})();
 </script>
 </body>
 </html>
