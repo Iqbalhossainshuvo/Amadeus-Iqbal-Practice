@@ -45,6 +45,17 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
 .res .pr{font-weight:700;font-size:16px;text-align:right}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 .hidden{display:none!important}
+
+.pk{position:relative}
+.pbtn{border:0;background:transparent;font:600 14px system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:2px 0;text-align:left;width:100%}
+.ppanel{position:absolute;top:calc(100% + 6px);left:0;width:300px;max-width:90vw;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 22px rgba(20,35,70,.2);padding:12px;z-index:60}
+.ppanel[hidden]{display:none}
+.pg{margin-bottom:12px}
+.pg .pt{font-weight:600;margin-bottom:6px;font-size:13px}
+.pv{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px}
+.pv button{width:32px;height:32px;border:0;border-radius:6px;background:transparent;cursor:pointer;font:600 13px system-ui,sans-serif;color:var(--ink)}
+.pv button[aria-pressed=true]{background:var(--acc);color:#1d2a00}
+.pv button:disabled{color:#c3cad8;cursor:default}
 </style>
 </head>
 <body>
@@ -69,7 +80,7 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
     <div class="row3" style="margin-top:10px">
       <div class="f" id="depBox"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Departure date"></div>
       <div class="f" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2026-12-31" aria-label="Return date"></div>
-      <div class="f"><div class="lb">Travellers · Class</div><select id="pax"><option>1 Adult · Economy</option><option>2 Adults · Economy</option><option>1 Adult · Business</option></select></div>
+      <div class="f pk"><div class="lb">Travellers</div><button type="button" class="pbtn" id="paxBtn" aria-haspopup="dialog" aria-expanded="false">1 Passenger ▾</button><div class="ppanel" id="paxPanel" hidden></div><div style="margin-top:4px"><select id="cabinP" aria-label="Cabin" style="font-size:13px;border:0;background:transparent;color:var(--ink)"><option>Economy</option><option>Business</option></select></div></div>
     </div>
     <div id="mcBox" class="hidden" style="margin-top:10px">
       <div id="legs"></div>
@@ -126,13 +137,13 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
     if(mode==='mc'){readLegs();var bad=legs.findIndex(function(l){return !/^[A-Z]{3}$/.test(l.from)||!/^[A-Z]{3}$/.test(l.to)||!l.dep;});
       if(bad>=0){alert('Trip '+(bad+1)+': enter both airport codes and a date.');return;}
       var enc=legs.map(function(l){return l.from+','+l.to+','+l.dep;}).join('|');
-      location.href='ota-results.html?tt=mc&legs='+encodeURIComponent(enc)+'&pax='+encodeURIComponent($('#pax').value)+'&cabin=Economy';return;}
+      location.href='ota-results.html?tt=mc&legs='+encodeURIComponent(enc)+'&a='+P.a+'&c='+P.c+'&i='+P.i+'&cabin='+encodeURIComponent($('#cabinP').value);return;}
     var f0=$('#from').value.toUpperCase(),t0=$('#to').value.toUpperCase(),d0=$('#dep').value;
-    if(/^[A-Z]{3}$/.test(f0)&&/^[A-Z]{3}$/.test(t0)&&d0){var rt=document.querySelector('input[name=tt]:checked').value==='rt';var p0=new URLSearchParams({from:f0,to:t0,dep:d0,tt:rt?'rt':'ow',pax:$('#pax').value,cabin:'Economy'});if(rt)p0.set('ret',$('#ret').value);location.href='ota-results.html?'+p0.toString();return;}
+    if(/^[A-Z]{3}$/.test(f0)&&/^[A-Z]{3}$/.test(t0)&&d0){var rt=document.querySelector('input[name=tt]:checked').value==='rt';var p0=new URLSearchParams({from:f0,to:t0,dep:d0,tt:rt?'rt':'ow',a:P.a,c:P.c,i:P.i,cabin:$('#cabinP').value});if(rt)p0.set('ret',$('#ret').value);location.href='ota-results.html?'+p0.toString();return;}
     var f=$('#from').value.toUpperCase(),t=$('#to').value.toUpperCase(),d=$('#dep').value;
     if(!/^[A-Z]{3}$/.test(f)||!/^[A-Z]{3}$/.test(t)){$('#res').innerHTML='<div class="card" style="color:#c0281e">Enter a valid 3-letter airport code for From and To.</div>';return;}
     if(!d){$('#res').innerHTML='<div class="card" style="color:#c0281e">Choose a departure date.</div>';return;}
-    var pax=$('#pax').value, base=180+(f.charCodeAt(0)+t.charCodeAt(0))%120, rows='';
+    var pax=plabel()+' · '+$('#cabinP').value, base=180+(f.charCodeAt(0)+t.charCodeAt(0))%120, rows='';
     [['Airline A','08:15','12:30',0],['Airline B','14:40','18:55',25],['Airline C','21:05','01:20',-15]].forEach(function(x){
       var p=base+x[3]; rows+='<div class="it"><div><b>'+x[0]+'</b> · '+f+' '+x[1]+' → '+t+' '+x[2]+'<div class="sub">'+fmt(d)+' · '+pax+' · Baggage 25 kg</div></div><div class="pr">SAR '+p+'<div class="sub"><button class="btn-sec" type="button">Select</button></div></div></div>';
     });
@@ -142,6 +153,20 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
   });
   $('#clr').addEventListener('click',function(e){e.preventDefault();saveRecent([]);drawRecent();});
   $('#retBox').classList.toggle('hidden',document.querySelector('input[name=tt]:checked').value==='ow');
+
+  var P={a:1,c:0,i:0};
+  function plabel(){var t=[P.a+(P.a>1?' Adults':' Adult')];if(P.c)t.push(P.c+(P.c>1?' Children':' Child'));if(P.i)t.push(P.i+(P.i>1?' Infants':' Infant'));return t.join(', ');}
+  function ptotal(){return P.a+P.c+P.i;}
+  function grp(title,k,min,max,allowed){var h='<div class="pg"><div class="pt">'+title+'</div><div class="pv">';for(var v=min;v<=9;v++){var dis=v>allowed;h+='<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(P[k]===v)+'"'+(dis?' disabled':'')+'>'+v+'</button>';}return h+'</div></div>';}
+  function drawPax(){
+    var ap=9-P.c-P.i, cp=Math.min(8,9-P.a-P.i), ip=Math.min(P.a,9-P.a-P.c);
+    document.getElementById('paxPanel').innerHTML=grp('Adults','a',1,9,ap)+grp('Children 2 - 12 Years','c',0,8,cp)+grp('Infants 0 - 23 Months','i',0,9,ip);
+    document.getElementById('paxBtn').textContent=ptotal()+(ptotal()>1?' Passengers':' Passenger')+' \u25BE';
+  }
+  document.getElementById('paxBtn').addEventListener('click',function(e){e.stopPropagation();var p=document.getElementById('paxPanel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));});
+  document.getElementById('paxPanel').addEventListener('click',function(e){e.stopPropagation();var b=e.target.closest('[data-k]');if(!b||b.disabled)return;P[b.dataset.k]=+b.dataset.v;if(P.a<1)P.a=1;if(P.i>P.a)P.i=P.a;if(ptotal()>9){P.c=Math.min(P.c,9-P.a-P.i);}drawPax();if(typeof onPax==='function')onPax();});
+  document.addEventListener('click',function(e){if(!e.target.closest('.pk')){var p=document.getElementById('paxPanel');if(p)p.hidden=true;}});
+  drawPax();
   sync();drawRecent();
 })();
 </script>

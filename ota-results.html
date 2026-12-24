@@ -57,6 +57,17 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
 .tag{font-size:10px;background:#e8f0ff;color:var(--blue);border-radius:4px;padding:1px 5px;margin-left:4px}
 .hidden{display:none!important}
 .empty{background:#fff;border:1px dashed var(--line);padding:24px;text-align:center;color:var(--muted);border-radius:8px}
+
+.pk{position:relative}
+.pbtn{border:0;background:transparent;font:600 14px system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:2px 0;text-align:left;width:100%}
+.ppanel{position:absolute;top:calc(100% + 6px);left:0;width:300px;max-width:90vw;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 22px rgba(20,35,70,.2);padding:12px;z-index:60}
+.ppanel[hidden]{display:none}
+.pg{margin-bottom:12px}
+.pg .pt{font-weight:600;margin-bottom:6px;font-size:13px}
+.pv{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px}
+.pv button{width:32px;height:32px;border:0;border-radius:6px;background:transparent;cursor:pointer;font:600 13px system-ui,sans-serif;color:var(--ink)}
+.pv button[aria-pressed=true]{background:var(--acc);color:#1d2a00}
+.pv button:disabled{color:#c3cad8;cursor:default}
 </style>
 </head>
 <body>
@@ -68,7 +79,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
 </header>
 <form class="search" id="sf" onsubmit="return false">
   <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option><option value="mc">Multi city</option></select></div>
-  <div class="f" style="min-width:120px"><div class="lb">Travellers</div><select id="pax"><option>1 Passenger</option><option>2 Passengers</option></select></div>
+  <div class="f pk" style="min-width:150px"><div class="lb">Travellers</div><button type="button" class="pbtn" id="paxBtn" aria-haspopup="dialog" aria-expanded="false">1 Passenger ▾</button><div class="ppanel" id="paxPanel" hidden></div></div>
   <div class="f" style="min-width:110px"><div class="lb">Cabin</div><select id="cabin"><option>Economy</option><option>Business</option></select></div>
   <div class="f"><div class="lb">From</div><input id="from" maxlength="3" value="DMM" aria-label="From"></div>
   <div class="f"><div class="lb">To</div><input id="to" maxlength="3" value="DXB" aria-label="To"></div>
@@ -164,12 +175,26 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
     var b=e.target.closest('[data-book]');
     if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr});location.href='ota-review.html?'+p.toString();}
   });
-  if(!/Passenger/.test(st.pax))st.pax=/^2/.test(st.pax)?'2 Passengers':'1 Passenger';
-  $('#tt').value=st.tt;$('#pax').value=st.pax;$('#cabin').value=st.cabin;
+  var P={a:Math.max(1,+(q.get('a')||1)),c:+(q.get('c')||0),i:+(q.get('i')||0)};if(P.i>P.a)P.i=P.a;st.pax=plabel();
+  function onPax(){st.pax=plabel();render();}
+  $('#tt').value=st.tt;$('#cabin').value=st.cabin;
   $('#retBox').classList.toggle('hidden',st.tt!=='rt');
   $('#tt').addEventListener('change',function(){$('#retBox').classList.toggle('hidden',this.value!=='rt');});
-  $('#sf').addEventListener('submit',function(){var p=new URLSearchParams({from:$('#from').value.toUpperCase(),to:$('#to').value.toUpperCase(),dep:$('#dep').value,tt:$('#tt').value,pax:$('#pax').value,cabin:$('#cabin').value});if($('#tt').value==='rt')p.set('ret',$('#ret').value);location.search='?'+p.toString();});
+  $('#sf').addEventListener('submit',function(){var p=new URLSearchParams({from:$('#from').value.toUpperCase(),to:$('#to').value.toUpperCase(),dep:$('#dep').value,tt:$('#tt').value,a:P.a,c:P.c,i:P.i,cabin:$('#cabin').value});if($('#tt').value==='rt')p.set('ret',$('#ret').value);location.search='?'+p.toString();});
   $('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;if(st.ret)$('#ret').value=st.ret;
+
+  function plabel(){var t=[P.a+(P.a>1?' Adults':' Adult')];if(P.c)t.push(P.c+(P.c>1?' Children':' Child'));if(P.i)t.push(P.i+(P.i>1?' Infants':' Infant'));return t.join(', ');}
+  function ptotal(){return P.a+P.c+P.i;}
+  function grp(title,k,min,max,allowed){var h='<div class="pg"><div class="pt">'+title+'</div><div class="pv">';for(var v=min;v<=9;v++){var dis=v>allowed;h+='<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(P[k]===v)+'"'+(dis?' disabled':'')+'>'+v+'</button>';}return h+'</div></div>';}
+  function drawPax(){
+    var ap=9-P.c-P.i, cp=Math.min(8,9-P.a-P.i), ip=Math.min(P.a,9-P.a-P.c);
+    document.getElementById('paxPanel').innerHTML=grp('Adults','a',1,9,ap)+grp('Children 2 - 12 Years','c',0,8,cp)+grp('Infants 0 - 23 Months','i',0,9,ip);
+    document.getElementById('paxBtn').textContent=ptotal()+(ptotal()>1?' Passengers':' Passenger')+' \u25BE';
+  }
+  document.getElementById('paxBtn').addEventListener('click',function(e){e.stopPropagation();var p=document.getElementById('paxPanel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));});
+  document.getElementById('paxPanel').addEventListener('click',function(e){e.stopPropagation();var b=e.target.closest('[data-k]');if(!b||b.disabled)return;P[b.dataset.k]=+b.dataset.v;if(P.a<1)P.a=1;if(P.i>P.a)P.i=P.a;if(ptotal()>9){P.c=Math.min(P.c,9-P.a-P.i);}drawPax();if(typeof onPax==='function')onPax();});
+  document.addEventListener('click',function(e){if(!e.target.closest('.pk')){var p=document.getElementById('paxPanel');if(p)p.hidden=true;}});
+  drawPax();
   render();
 })();
 </script>
