@@ -194,6 +194,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
     return out;
   }
   if(legs.length){st.tt='mc';st.from=legs[0].from;st.to=legs[0].to;st.dep=legs[0].dep;}
+  if(!legs.length&&st.tt==='rt'&&st.ret){legs=[{from:st.from,to:st.to,dep:st.dep},{from:st.to,to:st.from,dep:st.ret}];}
   var all=build();
   function render(){
     var list=all.filter(function(x){
@@ -216,7 +217,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
       var x=o.x,mn=Math.min.apply(null,o.fares.map(function(f){return f.p}));
       var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><div style="display:flex;gap:6px"><button class="btn2 hold" type="button" data-hold="1">Hold</button><button class="btn" type="button" data-book="1" data-f="'+f.n+'" data-p="'+f.p+'">Book Now</button></div></div>';}).join('');
       return '<div class="fare"><div class="main">'+
-        '<div class="al"><b>'+x.air+'</b><div class="sub">'+dname(st.from)+' → '+dname(st.to)+(legs.length?' · Trip '+(st.leg+1):'')+'</div><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
+        '<div class="al"><b>'+x.air+'</b><div class="sub">'+dname(st.from)+' → '+dname(st.to)+(legs.length?' · '+labelOf(st.leg):'')+'</div><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
         '<div class="leg"><div><div class="t">'+hm(x.dep)+'</div><div class="sub">'+st.from+'</div></div>'+
         '<div><div class="line"><span>'+dur(x.dur)+(x.stops?' · via '+(st.to==='DXB'?'Riyadh':'Jeddah'):' · Non-stop')+'</span></div></div>'+
         '<div><div class="t">'+hm(x.arr)+(x.nextDay?' <small>+1</small>':'')+'</div><div class="sub">'+st.to+'</div></div></div>'+
@@ -284,7 +285,8 @@ table.rt td:first-child{width:38%;color:var(--muted)}
         '<details class="fr-det"><summary>Fare details, baggage and time rules</summary>'+ruleTable(c[0],s.id)+'</details></div>';}).join('');
     return '<b>Fares for seat '+s.id+'</b><div style="margin-top:8px">'+rows+'</div>';
   }
-  function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">Trip '+(i+1)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
+  function labelOf(i){return st.tt==='rt'?(i?'Return':'Outbound'):'Trip '+(i+1);}
+  function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">'+labelOf(i)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
   function pickLeg(i){st.leg=i;var l=legs[i];st.from=l.from;st.to=l.to;st.dep=l.dep;$('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;all=build();$('#legTabs')&&($('#legTabs').outerHTML=legTabs());render();}
   $('#title').parentNode.insertAdjacentHTML('beforebegin','<div id="legWrap"></div>');
   if(legs.length)$('#legWrap').innerHTML=legTabs();
@@ -328,7 +330,7 @@ table.rt td:first-child{width:38%;color:var(--muted)}
   $('#tt').addEventListener('change',function(){$('#retBox').classList.toggle('hidden',this.value!=='rt');});
   function curQS(){var tt=$('#tt').value,p=new URLSearchParams();
     if(tt==='mc'){p.set('tt','mc');p.set('legs',legs.map(function(l){return l.from+','+l.to+','+l.dep;}).join('|'));}
-    else{p.set('tt',tt);p.set('from',st.from);p.set('to',st.to);p.set('dep',st.dep);if(tt==='rt')p.set('ret',$('#ret').value);}
+    else{var o=(tt==='rt'&&legs.length)?legs[0]:{from:st.from,to:st.to,dep:st.dep};p.set('tt',tt);p.set('from',o.from);p.set('to',o.to);p.set('dep',o.dep);if(tt==='rt')p.set('ret',(legs.length>1?legs[1].dep:$('#ret').value));}
     p.set('a',P.a);p.set('c',P.c);p.set('i',P.i);p.set('cabin',$('#cabin').value);return p.toString();}
   function drawRLegs(){$('#rLegs').innerHTML=legs.map(function(l,i){return '<div class="row3" style="margin-bottom:6px" data-i="'+i+'"><div class="f"><div class="lb">Trip '+(i+1)+' from</div><input class="lf" maxlength="3" value="'+l.from+'"></div><div class="f"><div class="lb">To</div><input class="lt" maxlength="3" value="'+l.to+'" placeholder="Select a city"></div><div class="f"><div class="lb">Depart</div><input class="ld" type="date" value="'+l.dep+'"></div>'+(i>1?'<button type="button" class="btn2" data-rm="'+i+'">Remove</button>':'')+'</div>';}).join('')+'<button type="button" class="btn2" id="rAdd"'+(legs.length>=4?' disabled':'')+'>+ Add flight</button>';}
   function readRLegs(){document.querySelectorAll('#rLegs [data-i]').forEach(function(r){var i=+r.dataset.i;legs[i]={from:r.querySelector('.lf').value.toUpperCase(),to:r.querySelector('.lt').value.toUpperCase(),dep:r.querySelector('.ld').value};});}
