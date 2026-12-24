@@ -80,7 +80,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
 <form class="search" id="sf" onsubmit="return false">
   <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option><option value="mc">Multi city</option></select></div>
   <div class="f pk" style="min-width:150px"><div class="lb">Travellers</div><button type="button" class="pbtn" id="paxBtn" aria-haspopup="dialog" aria-expanded="false">1 Passenger ▾</button><div class="ppanel" id="paxPanel" hidden></div></div>
-  <div class="f" style="min-width:110px"><div class="lb">Cabin</div><select id="cabin"><option>Economy</option><option>Business</option></select></div>
+  <div class="f" style="min-width:110px"><div class="lb">Cabin</div><select id="cabin"><option>Economy</option><option>Premium Economy</option><option>Business</option><option>First Class</option></select></div>
   <div class="f"><div class="lb">From</div><input id="from" maxlength="3" value="DMM" aria-label="From"></div>
   <div class="f"><div class="lb">To</div><input id="to" maxlength="3" value="DXB" aria-label="To"></div>
   <div class="f"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Depart"></div>
@@ -122,7 +122,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
     var r=seed(st.from+st.to+st.dep+st.cabin), out=[];
     for(var i=0;i<12;i++){
       var a=AIRS[Math.floor(r()*AIRS.length)], stops=r()<0.45?0:1, dm=Math.floor(r()*24*60), d=stops?(12+Math.floor(r()*12))*60+Math.floor(r()*60):(3+Math.floor(r()*3))*60+Math.floor(r()*60);
-      var base=(stops?450:700)+Math.floor(r()*900)*(st.cabin==='Business'?2.5:1);
+      var base=(stops?450:700)+Math.floor(r()*900)*({'Premium Economy':1.5,'Business':2.5,'First Class':3.5}[st.cabin]||1);
       var f=[{n:'Basic',p:Math.round(base),bag:'20 kg'},{n:'Flex',p:Math.round(base*1.35),bag:'30 kg'}];
       out.push({air:a[0],code:a[1]+(100+Math.floor(r()*800)),dep:dm,dur:d,stops:stops,fares:f,arr:(dm+d)%1440,nextDay:(dm+d)>=1440});
     }
