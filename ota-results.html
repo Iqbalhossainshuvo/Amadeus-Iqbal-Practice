@@ -87,6 +87,25 @@ table.ft td:last-child{text-align:right}
 table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
 .dp ul{margin:4px 0 10px;padding-left:18px;color:var(--muted)}
 @media (max-width:640px){.seg{grid-template-columns:1fr}.seg .sd.r{text-align:left}}
+.hold{background:#e7f3ff;color:var(--blue)}
+.mdl{position:fixed;inset:0;background:rgba(15,25,45,.45);display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:80;overflow:auto}
+.mdl[hidden]{display:none}
+.mdl-box{background:#fff;border-radius:10px;width:min(760px,100%);padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.mdl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:16px}
+.mdl-head button{border:0;background:none;font-size:22px;cursor:pointer;color:var(--ink)}
+.mdl-back{border:0;background:none;color:var(--blue);cursor:pointer;font-weight:600;padding:0 0 8px}
+.mdl-card{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.mdl-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.mdl-tabs{display:flex;gap:2px;background:#f1f3f7;border-radius:6px;padding:3px;margin-bottom:10px;font-size:12px}
+.mdl-tabs span{flex:1;text-align:center;padding:7px;border-radius:5px;color:var(--muted)}
+.mdl-tabs span.on{background:#fff;color:var(--ink);font-weight:600}
+.mdl-dep{font-size:12px;color:var(--muted);margin-bottom:8px}
+.cseg{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0}
+.cseg .ct .tm{font-weight:700}
+.conn{color:var(--muted);font-size:12px;padding:4px 0 4px 160px;border-left:0}
+.crow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.crow.on{border-color:var(--blue);background:#f4f8ff}
+@media (max-width:640px){.cseg{grid-template-columns:1fr}.conn{padding-left:0}}
 </style>
 </head>
 <body>
@@ -125,6 +144,7 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
     <div id="list"></div>
   </section>
 </div>
+<div class="mdl" id="chgModal" hidden><div class="mdl-box" id="chgBox" role="dialog" aria-modal="true" aria-label="Change booking class"></div></div>
 <script>
 (function(){
   var AP={DMM:'Dammam',DXB:'Dubai',RUH:'Riyadh',JED:'Jeddah',DAC:'Dhaka',BKK:'Bangkok',DOH:'Doha',KHI:'Karachi',DEL:'Delhi'};
@@ -165,17 +185,36 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
     $('#title').textContent='Flights from '+(AP[st.from]||st.from)+' → '+(AP[st.to]||st.to);
     $('#count').textContent='Showing '+list.length+' of '+all.length+' fares found';
     if(!list.length){$('#list').innerHTML='<div class="empty">No fares match these filters.</div>';return;}
+    shownList=list;
     $('#list').innerHTML=list.map(function(o,idx){
       var x=o.x,mn=Math.min.apply(null,o.fares.map(function(f){return f.p}));
-      var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><button class="btn" type="button" data-book="1" data-f="'+f.n+'" data-p="'+f.p+'">Book Now</button></div>';}).join('');
+      var opts=o.fares.map(function(f){return '<div class="opt"><div><b>'+f.n+'</b><span class="tag">'+f.bag+' baggage</span></div><div class="amt">SAR '+f.p+'</div><div style="display:flex;gap:6px"><button class="btn2 hold" type="button" data-hold="1">Hold</button><button class="btn" type="button" data-book="1" data-f="'+f.n+'" data-p="'+f.p+'">Book Now</button></div></div>';}).join('');
       return '<div class="fare"><div class="main">'+
         '<div class="al"><b>'+x.air+'</b><div class="sub">'+x.code+' · '+(x.stops?x.stops+' stop':'Non-stop')+'</div></div>'+
         '<div class="leg"><div><div class="t">'+hm(x.dep)+'</div><div class="sub">'+st.from+'</div></div>'+
         '<div><div class="line"><span>'+dur(x.dur)+(x.stops?' · via '+(st.to==='DXB'?'Riyadh':'Jeddah'):' · Non-stop')+'</span></div></div>'+
         '<div><div class="t">'+hm(x.arr)+(x.nextDay?' <small>+1</small>':'')+'</div><div class="sub">'+st.to+'</div></div></div>'+
-        '<div class="price"><div class="sub">from</div><div class="amt">SAR '+mn+'</div><div class="sub">'+fmtD(st.dep)+' · '+st.pax+'</div><button class="btn2" type="button" data-det="'+idx+'">Flight details ▾</button></div>'+
+        '<div class="price"><div class="sub">from</div><div class="amt">SAR '+mn+'</div><div class="sub">'+fmtD(st.dep)+' · '+st.pax+'</div><button class="btn2" type="button" data-det="'+idx+'">Flight details ▾</button> <button class="btn2" type="button" data-chg="'+idx+'">Change booking class</button></div>'+
         '</div><div class="fare-opts">'+opts+'</div><div class="det" id="d'+idx+'">'+detailsHTML(x,idx,o.fares)+'</div></div>';
     }).join('');
+  }
+  var shownList=[],chgIdx=0;
+  var CLS=[['Economy',1],['Premium Economy',1.5],['Business',2.5],['First Class',3.5]];
+  function segsHTML(x){
+    var via=st.to==='DXB'?'RUH':'JED', viaName=via==='RUH'?'Riyadh':'Jeddah';
+    function leg(from,to,dep,d,fromN,toN,code){return '<div class="cseg"><div class="ca"><b>'+(x.air)+'</b><div class="sub">'+code+'</div></div><div class="ct"><div class="tm">'+hm(dep)+' <span class="sub">'+fmtLong(st.dep)+'</span></div><div><b>'+fromN+'</b> ['+from+']</div><div class="sub">'+dur(d)+'</div><div class="tm">'+hm((dep+d)%1440)+'</div><div><b>'+toN+'</b> ['+to+']</div></div></div>';}
+    if(!x.stops)return leg(st.from,st.to,x.dep,x.dur,dname(st.from),dname(st.to),x.code);
+    var d1=Math.floor(x.dur*0.45), lay=90, d2=Math.max(30,x.dur-d1-lay), a1=(x.dep+d1)%1440, dep2=(a1+lay)%1440;
+    return leg(st.from,via,x.dep,d1,dname(st.from),viaName,x.code)+'<div class="conn">Connecting time: '+dur(lay)+'</div>'+leg(via,st.to,dep2,d2,viaName,dname(st.to),x.code.replace(/\d+$/,function(n){return String(+n+1);}));
+  }
+  function chgHTML(o,idx){
+    var x=o.x, base=o.fares[0].p, rows=CLS.map(function(c,i){var p=Math.round(base*c[1]);return '<div class="crow'+(i===0?' on':'')+'" data-cls="'+i+'"><b>'+c[0]+'</b><span>SAR '+p+'</span><button class="btn" type="button" data-book="1" data-f="'+c[0]+'" data-p="'+p+'">Book Now</button></div>';}).join('');
+    return '<div class="mdl-head"><b>Change Booking Class</b><button type="button" data-close="1" aria-label="Close">×</button></div>'+
+      '<button type="button" class="mdl-back" data-close="1">‹ Back</button>'+
+      '<div class="mdl-card"><div class="mdl-top"><div><b>'+x.air+'</b> · '+x.code+'<div class="sub">'+dname(st.from)+' → '+dname(st.to)+' · '+(x.stops?x.stops+' stops':'Non-stop')+' · '+dur(x.dur)+'</div></div><div class="sub">Available seats: '+((x.dep%9)+1)+'</div></div>'+
+      '<div class="mdl-tabs"><span class="on">'+st.from+' → '+st.to+'</span><span>Fare summary and rules</span><span>Baggage and inclusions</span></div>'+
+      '<div class="mdl-dep">DEPART · '+st.from+' → '+st.to+' · '+(x.stops?x.stops+' stop':'Non-stop')+' · '+dur(x.dur)+'</div>'+segsHTML(x)+'</div>'+
+      '<div class="mdl-classes"><div class="sub" style="margin-bottom:6px">Choose a cabin class</div>'+rows+'</div>';
   }
   function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">Trip '+(i+1)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
   function pickLeg(i){st.leg=i;var l=legs[i];st.from=l.from;st.to=l.to;st.dep=l.dep;$('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;all=build();$('#legTabs')&&($('#legTabs').outerHTML=legTabs());render();}
@@ -206,6 +245,9 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
   $('#airlines').innerHTML=AIRS.map(function(a){return '<label><input type="checkbox" class="al-f" value="'+a[0]+'"> '+a[0]+'</label>';}).join('');
   document.querySelectorAll('.al-f').forEach(function(c){c.addEventListener('change',function(){st.air={};document.querySelectorAll('.al-f:checked').forEach(function(k){st.air[k.value]=true;});render();});});
   $('#list').addEventListener('click',function(e){
+    var hb=e.target.closest('[data-hold]');if(hb){alert('Practice only: nothing was held.');return;}
+    var cb=e.target.closest('[data-chg]');if(cb){chgIdx=+cb.dataset.chg;var o=shownList[chgIdx];$('#chgBox').innerHTML=chgHTML(o,+cb.dataset.chg);$('#chgModal').hidden=false;$('#chgBox').scrollTop=0;return;}
+    var cl=e.target.closest('[data-close]');if(cl){$('#chgModal').hidden=true;return;}
     var tb=e.target.closest('[data-tab]');if(tb){var box=document.getElementById('d'+tb.dataset.i);box.querySelectorAll('.dtabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb?'true':'false');});box.querySelectorAll('.dp').forEach(function(p){p.classList.toggle('hidden',p.dataset.p!==tb.dataset.tab);});return;}
     var d=e.target.closest('[data-det]');if(d){var p=document.getElementById('d'+d.dataset.det);p.classList.toggle('open');return;}
     var b=e.target.closest('[data-book]');
@@ -231,6 +273,15 @@ table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
   document.getElementById('paxPanel').addEventListener('click',function(e){e.stopPropagation();var b=e.target.closest('[data-k]');if(!b||b.disabled)return;P[b.dataset.k]=+b.dataset.v;if(P.a<1)P.a=1;if(P.i>P.a)P.i=P.a;if(ptotal()>9){P.c=Math.min(P.c,9-P.a-P.i);}drawPax();if(typeof onPax==='function')onPax();});
   document.addEventListener('click',function(e){if(!e.target.closest('.pk')){var p=document.getElementById('paxPanel');if(p)p.hidden=true;}});
   drawPax();
+  $('#chgModal').addEventListener('click',function(e){
+    if(e.target===this){this.hidden=true;return;}
+    if(e.target.closest('[data-close]')){this.hidden=true;return;}
+    var b=e.target.closest('[data-book]');if(!b)return;
+    var o=shownList[chgIdx], x=o.x;
+    var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:x.air,code:x.code,dt:hm(x.dep),at:hm(x.arr),fare:b.dataset.f,price:b.dataset.p,stops:x.stops?'1':'0',dur:dur(x.dur),a:P.a,c:P.c,i:P.i,cabin:st.cabin});
+    location.href='ota-review.html?'+p.toString();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')$('#chgModal').hidden=true;});
   render();
 })();
 </script>
