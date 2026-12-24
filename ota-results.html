@@ -67,7 +67,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   </nav>
 </header>
 <form class="search" id="sf" onsubmit="return false">
-  <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option></select></div>
+  <div class="f" style="min-width:110px"><div class="lb">Trip</div><select id="tt"><option value="ow">One way</option><option value="rt">Round trip</option><option value="mc">Multi city</option></select></div>
   <div class="f" style="min-width:120px"><div class="lb">Travellers</div><select id="pax"><option>1 Passenger</option><option>2 Passengers</option></select></div>
   <div class="f" style="min-width:110px"><div class="lb">Cabin</div><select id="cabin"><option>Economy</option><option>Business</option></select></div>
   <div class="f"><div class="lb">From</div><input id="from" maxlength="3" value="DMM" aria-label="From"></div>
@@ -101,7 +101,8 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   var AIRS=[['Skyline Air','SK'],['Desert Wings','DW'],['Gulf Connect','GC'],['Nile Air','NA'],['Oasis Airways','OA']];
   var $=function(s){return document.querySelector(s)};
   var q=new URLSearchParams(location.search);
-  var st={from:(q.get('from')||'DMM').toUpperCase(),to:(q.get('to')||'DXB').toUpperCase(),dep:q.get('dep')||'2026-12-24',ret:q.get('ret')||'',tt:q.get('tt')||'ow',pax:q.get('pax')||'1 Passenger',cabin:q.get('cabin')||'Economy',stops:'any',dt:'any',sort:'price',air:{}};
+  var legs=(q.get('legs')||'').split('|').filter(Boolean).map(function(x){var a=x.split(',');return {from:a[0]||'',to:a[1]||'',dep:a[2]||''};});
+  var st={leg:0,from:(q.get('from')||'DMM').toUpperCase(),to:(q.get('to')||'DXB').toUpperCase(),dep:q.get('dep')||'2026-12-24',ret:q.get('ret')||'',tt:q.get('tt')||'ow',pax:q.get('pax')||'1 Passenger',cabin:q.get('cabin')||'Economy',stops:'any',dt:'any',sort:'price',air:{}};
   function seed(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return function(){h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%100000)/100000;};}
   function hm(m){var h=Math.floor(m/60)%24,mm=m%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm;}
   function dur(m){return Math.floor(m/60)+' Hrs '+(m%60)+' Mins';}
@@ -116,6 +117,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
     }
     return out;
   }
+  if(legs.length){st.tt='mc';st.from=legs[0].from;st.to=legs[0].to;st.dep=legs[0].dep;}
   var all=build();
   function render(){
     var list=all.filter(function(x){
@@ -145,6 +147,11 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
         '</div><div class="fare-opts">'+opts+'</div><div class="det" id="d'+idx+'">Sample itinerary for practice. Times and fares are not real.</div></div>';
     }).join('');
   }
+  function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">Trip '+(i+1)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
+  function pickLeg(i){st.leg=i;var l=legs[i];st.from=l.from;st.to=l.to;st.dep=l.dep;$('#from').value=st.from;$('#to').value=st.to;$('#dep').value=st.dep;all=build();$('#legTabs')&&($('#legTabs').outerHTML=legTabs());render();}
+  $('#title').parentNode.insertAdjacentHTML('beforebegin','<div id="legWrap"></div>');
+  if(legs.length)$('#legWrap').innerHTML=legTabs();
+  $('#legWrap').addEventListener('click',function(e){var b=e.target.closest('[data-leg]');if(b)pickLeg(+b.dataset.leg);});
   function setPressed(group,el){group.forEach(function(b){b.setAttribute('aria-pressed',b===el?'true':'false');});}
   document.getElementById('stopChips').addEventListener('click',function(e){var b=e.target.closest('[data-s]');if(!b)return;st.stops=b.dataset.s;setPressed([].slice.call(this.children),b);render();});
   document.getElementById('depChips').addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;st.dt=b.dataset.d;setPressed([].slice.call(this.children),b);render();});

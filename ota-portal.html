@@ -62,14 +62,18 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
       <label><input type="radio" name="tt" value="rt"> Round trip</label>
       <label><input type="radio" name="tt" value="mc"> Multi city</label>
     </div>
-    <div class="row">
+    <div class="row" id="odRow">
       <div class="f"><div class="lb">From</div><input id="from" value="DMM" maxlength="3" aria-label="From airport code"><div class="sub" id="fromN">Dammam (DMM)</div></div>
       <div class="f"><div class="lb">To</div><input id="to" value="DXB" maxlength="3" aria-label="To airport code"><div class="sub" id="toN">Dubai (DXB)</div></div>
     </div>
     <div class="row3" style="margin-top:10px">
-      <div class="f"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Departure date"></div>
+      <div class="f" id="depBox"><div class="lb">Depart</div><input id="dep" type="date" value="2026-12-24" aria-label="Departure date"></div>
       <div class="f" id="retBox"><div class="lb">Return</div><input id="ret" type="date" value="2026-12-31" aria-label="Return date"></div>
       <div class="f"><div class="lb">Travellers · Class</div><select id="pax"><option>1 Adult · Economy</option><option>2 Adults · Economy</option><option>1 Adult · Business</option></select></div>
+    </div>
+    <div id="mcBox" class="hidden" style="margin-top:10px">
+      <div id="legs"></div>
+      <div class="bar" style="justify-content:flex-start;margin-top:0"><button class="btn-sec" type="button" id="addLeg">+ Add flight</button><span class="sub">Up to 4 flights</span></div>
     </div>
     <div class="opts">
       <label><input type="checkbox" checked> Low cost airlines</label>
@@ -106,10 +110,23 @@ h1{font-size:24px;margin:0 0 10px;font-weight:600}
   function loadRecent(){try{return JSON.parse(localStorage.getItem('ota-recent')||'[]');}catch(e){return [];}}
   function saveRecent(list){try{localStorage.setItem('ota-recent',JSON.stringify(list.slice(0,5)));}catch(e){}}
   function drawRecent(){var l=loadRecent(),h='';l.forEach(function(r){h+='<div class="rs"><span>'+r.from+' → '+r.to+'</span><span class="sub">'+r.label+'</span></div>';});$('#recent').innerHTML=h||'<div class="sub">No recent searches</div>';}
-  document.querySelectorAll('input[name=tt]').forEach(function(r){r.addEventListener('change',function(){$('#retBox').classList.toggle('hidden',r.value==='ow'&&r.checked);});});
+  function setMode(v){var mc=v==='mc';$('#odRow').classList.toggle('hidden',mc);$('#depBox').classList.toggle('hidden',mc);$('#retBox').classList.toggle('hidden',mc||v!=='rt');$('#mcBox').classList.toggle('hidden',!mc);if(mc&&!legs.length)initLegs();}
+  var legs=[];
+  function legRow(i){var L=legs[i];return '<div class="row3" style="margin-bottom:8px;align-items:end" data-i="'+i+'"><div class="f"><div class="lb">Trip '+(i+1)+' from</div><input class="lf" maxlength="3" value="'+L.from+'" aria-label="Trip '+(i+1)+' from"></div><div class="f"><div class="lb">To</div><input class="lt" maxlength="3" value="'+L.to+'" placeholder="Select a city" aria-label="Trip '+(i+1)+' to"></div><div class="f"><div class="lb">Depart</div><input class="ld" type="date" value="'+L.dep+'" aria-label="Trip '+(i+1)+' depart"></div></div>';}
+  function drawLegs(){$('#legs').innerHTML=legs.map(function(_,i){return legRow(i)+(i>1?'<div style="margin:-4px 0 8px"><button type="button" class="btn-sec" data-rm="'+i+'">Remove trip '+(i+1)+'</button></div>':'');}).join('');}
+  function readLegs(){document.querySelectorAll('#legs [data-i]').forEach(function(r){var i=+r.dataset.i;legs[i]={from:r.querySelector('.lf').value.toUpperCase(),to:r.querySelector('.lt').value.toUpperCase(),dep:r.querySelector('.ld').value};});}
+  function initLegs(){legs=[{from:'RUH',to:'DAC',dep:'2027-01-20'},{from:'DAC',to:'',dep:'2027-01-20'}];drawLegs();}
+  $('#addLeg').addEventListener('click',function(){readLegs();if(legs.length>=4)return;var last=legs[legs.length-1];legs.push({from:last.to,to:'',dep:last.dep});drawLegs();});
+  $('#legs').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(!b)return;readLegs();legs.splice(+b.dataset.rm,1);drawLegs();});
+  document.querySelectorAll('input[name=tt]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)setMode(r.value);});});
   $('#from').addEventListener('input',sync);$('#to').addEventListener('input',sync);
   $('#swap').addEventListener('click',function(){var a=$('#from').value;$('#from').value=$('#to').value;$('#to').value=a;sync();});
   $('#go').addEventListener('click',function(){
+    var mode=document.querySelector('input[name=tt]:checked').value;
+    if(mode==='mc'){readLegs();var bad=legs.findIndex(function(l){return !/^[A-Z]{3}$/.test(l.from)||!/^[A-Z]{3}$/.test(l.to)||!l.dep;});
+      if(bad>=0){alert('Trip '+(bad+1)+': enter both airport codes and a date.');return;}
+      var enc=legs.map(function(l){return l.from+','+l.to+','+l.dep;}).join('|');
+      location.href='ota-results.html?tt=mc&legs='+encodeURIComponent(enc)+'&pax='+encodeURIComponent($('#pax').value)+'&cabin=Economy';return;}
     var f0=$('#from').value.toUpperCase(),t0=$('#to').value.toUpperCase(),d0=$('#dep').value;
     if(/^[A-Z]{3}$/.test(f0)&&/^[A-Z]{3}$/.test(t0)&&d0){var rt=document.querySelector('input[name=tt]:checked').value==='rt';var p0=new URLSearchParams({from:f0,to:t0,dep:d0,tt:rt?'rt':'ow',pax:$('#pax').value,cabin:'Economy'});if(rt)p0.set('ret',$('#ret').value);location.href='ota-results.html?'+p0.toString();return;}
     var f=$('#from').value.toUpperCase(),t=$('#to').value.toUpperCase(),d=$('#dep').value;
