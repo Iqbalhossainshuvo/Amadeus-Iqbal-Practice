@@ -68,6 +68,25 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
 .pv button{width:32px;height:32px;border:0;border-radius:6px;background:transparent;cursor:pointer;font:600 13px system-ui,sans-serif;color:var(--ink)}
 .pv button[aria-pressed=true]{background:var(--acc);color:#1d2a00}
 .pv button:disabled{color:#c3cad8;cursor:default}
+.dtabs{display:flex;background:#e9ebf0;border-radius:8px;padding:4px;margin:12px 0}
+.dtabs button{flex:1;border:0;background:transparent;padding:10px;font-weight:600;cursor:pointer;border-radius:6px;color:var(--ink)}
+.dtabs button[aria-selected=true]{background:#0f1d33;color:#fff}
+.dp{color:var(--ink)}
+.dp.hidden{display:none}
+.dhead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.dhead .sub{color:var(--muted);font-size:12px}
+.seg{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;align-items:center}
+.seg .t{font-size:18px;font-weight:700}
+.seg .sd.r{text-align:right}
+.seg .mid{text-align:center;font-size:12px}
+.seg .mid .ln{border-top:2px dashed #b8c2d6;margin:8px 0}
+.bag{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+table.ft{width:100%;border-collapse:collapse;font-size:14px}
+table.ft td{padding:8px 0;border-bottom:1px solid var(--line)}
+table.ft td:last-child{text-align:right}
+table.ft tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
+.dp ul{margin:4px 0 10px;padding-left:18px;color:var(--muted)}
+@media (max-width:640px){.seg{grid-template-columns:1fr}.seg .sd.r{text-align:left}}
 </style>
 </head>
 <body>
@@ -155,7 +174,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
         '<div><div class="line"><span>'+dur(x.dur)+(x.stops?' · via '+(st.to==='DXB'?'Riyadh':'Jeddah'):' · Non-stop')+'</span></div></div>'+
         '<div><div class="t">'+hm(x.arr)+(x.nextDay?' <small>+1</small>':'')+'</div><div class="sub">'+st.to+'</div></div></div>'+
         '<div class="price"><div class="sub">from</div><div class="amt">SAR '+mn+'</div><div class="sub">'+fmtD(st.dep)+' · '+st.pax+'</div><button class="btn2" type="button" data-det="'+idx+'">Flight details ▾</button></div>'+
-        '</div><div class="fare-opts">'+opts+'</div><div class="det" id="d'+idx+'">Sample itinerary for practice. Times and fares are not real.</div></div>';
+        '</div><div class="fare-opts">'+opts+'</div><div class="det" id="d'+idx+'">'+detailsHTML(x,idx,o.fares)+'</div></div>';
     }).join('');
   }
   function legTabs(){if(!legs.length)return '';return '<div class="chips" id="legTabs" style="margin-bottom:10px">'+legs.map(function(l,i){return '<button class="chip" aria-pressed="'+(i===st.leg?'true':'false')+'" data-leg="'+i+'">Trip '+(i+1)+': '+(l.from||'?')+' → '+(l.to||'?')+' · '+fmtD(l.dep)+'</button>';}).join('')+'</div>';}
@@ -163,6 +182,22 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   $('#title').parentNode.insertAdjacentHTML('beforebegin','<div id="legWrap"></div>');
   if(legs.length)$('#legWrap').innerHTML=legTabs();
   $('#legWrap').addEventListener('click',function(e){var b=e.target.closest('[data-leg]');if(b)pickLeg(+b.dataset.leg);});
+  var AIRPORT={DMM:'King Fahd Intl Airport',DXB:'Dubai Intl Airport',RUH:'King Khaled Intl Airport',JED:'King Abdulaziz Intl Airport',DAC:'Hazrat Shahjalal Intl Airport',BKK:'Suvarnabhumi Airport',DOH:'Hamad Intl Airport'};
+  var CTRY={DMM:'Saudi Arabia',DXB:'United Arab Emirates',RUH:'Saudi Arabia',JED:'Saudi Arabia',DAC:'Bangladesh',BKK:'Thailand',DOH:'Qatar'};
+  function dname(c){return AP[c]||c;}
+  function fmtLong(s){try{return new Date(s+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'});}catch(e){return s;}}
+  function detailsHTML(x,idx,fares){
+    var f=fares[0], base=f.p, tax=Math.round(base*0.12), total=base+tax, seats=(x.dep%9)+1;
+    var tabs='<div class="dtabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="dt" data-i="'+idx+'">Details</button><button type="button" role="tab" aria-selected="false" data-tab="fs" data-i="'+idx+'">Fare Summary</button><button type="button" role="tab" aria-selected="false" data-tab="fr" data-i="'+idx+'">Fare Rules</button></div>';
+    var details='<div class="dp" data-p="dt"><div class="dhead"><b>'+dname(st.from)+' to '+dname(st.to)+', '+fmtLong(st.dep)+'</b><span class="sub">'+x.air+'</span><span class="sub">Available seats: '+seats+'</span></div>'+
+      '<div class="seg"><div class="sd"><div class="t">'+hm(x.dep)+'</div><div>'+fmtLong(st.dep)+'</div><b>'+dname(st.from)+'</b><div>('+st.from+')</div><div class="sub">Terminal 1 · '+AIRPORT[st.from]+'</div><div class="sub">'+CTRY[st.from]+'</div></div>'+
+      '<div class="mid"><div>'+dur(x.dur)+'</div><div class="ln"></div><div>'+x.code+' · Operated by '+x.air+'</div>'+(x.stops?'<div class="sub">1 stop</div>':'<div class="sub">Non-stop</div>')+'</div>'+
+      '<div class="sd r"><div class="t">'+hm(x.arr)+'</div><div>'+fmtLong(st.dep)+(x.nextDay?' (+1 day)':'')+'</div><b>'+dname(st.to)+'</b><div>('+st.to+')</div><div class="sub">Terminal 1 · '+AIRPORT[st.to]+'</div><div class="sub">'+CTRY[st.to]+'</div></div></div>'+
+      '<div class="bag">Check-in baggage: <b>'+(f.n==='Flex'?'30 kg':'20 kg')+'</b> &nbsp; Cabin baggage: <b>7 kg</b></div></div>';
+    var fsum='<div class="dp hidden" data-p="fs"><table class="ft"><tr><td>Adult × 1</td><td></td></tr><tr><td>Base fare</td><td>SAR '+base.toLocaleString('en-US')+'.00</td></tr><tr><td>Taxes and fees</td><td>SAR '+tax+'.00</td></tr><tr class="tot"><td>Total</td><td>SAR '+total.toLocaleString('en-US')+'.00</td></tr></table><div class="sub" style="margin-top:8px">Sample fare for practice. Not a real fare.</div></div>';
+    var frules='<div class="dp hidden" data-p="fr"><b>Bundle: '+f.n+'</b><div style="margin-top:6px"><b>Included services</b><ul><li>Checked baggage: '+(f.n==='Flex'?'30':'20')+' kg</li><li>Seat selection: available from row 8</li><li>Meal: hot meal</li><li>Beverage: water</li><li>Cancellation: up to 24 hours before departure</li></ul></div><div><b>Policies</b><ul><li>Rebooking: contact airline</li><li>Cancellation: contact airline</li><li>Refund: subject to airline policy</li></ul></div></div>';
+    return tabs+details+fsum+frules;
+  }
   function setPressed(group,el){group.forEach(function(b){b.setAttribute('aria-pressed',b===el?'true':'false');});}
   document.getElementById('stopChips').addEventListener('click',function(e){var b=e.target.closest('[data-s]');if(!b)return;st.stops=b.dataset.s;setPressed([].slice.call(this.children),b);render();});
   document.getElementById('depChips').addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;st.dt=b.dataset.d;setPressed([].slice.call(this.children),b);render();});
@@ -171,6 +206,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
   $('#airlines').innerHTML=AIRS.map(function(a){return '<label><input type="checkbox" class="al-f" value="'+a[0]+'"> '+a[0]+'</label>';}).join('');
   document.querySelectorAll('.al-f').forEach(function(c){c.addEventListener('change',function(){st.air={};document.querySelectorAll('.al-f:checked').forEach(function(k){st.air[k.value]=true;});render();});});
   $('#list').addEventListener('click',function(e){
+    var tb=e.target.closest('[data-tab]');if(tb){var box=document.getElementById('d'+tb.dataset.i);box.querySelectorAll('.dtabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb?'true':'false');});box.querySelectorAll('.dp').forEach(function(p){p.classList.toggle('hidden',p.dataset.p!==tb.dataset.tab);});return;}
     var d=e.target.closest('[data-det]');if(d){var p=document.getElementById('d'+d.dataset.det);p.classList.toggle('open');return;}
     var b=e.target.closest('[data-book]');
     if(b){var card=b.closest('.fare');var air=card.querySelector('.al b').textContent;var cd=card.querySelector('.al .sub').textContent.split(' · ')[0];var ts=card.querySelectorAll('.leg .t');var dr=card.querySelector('.leg .line span').textContent.split(' · ')[0];var p=new URLSearchParams({from:st.from,to:st.to,dep:st.dep,air:air,code:cd,dt:ts[0].textContent,at:ts[1].textContent.replace(/\s*\+1\s*$/,'').trim(),fare:b.dataset.f,price:b.dataset.p,stops:cd.indexOf('Non-stop')>=0?'0':'1',dur:dr});location.href='ota-review.html?'+p.toString();}
