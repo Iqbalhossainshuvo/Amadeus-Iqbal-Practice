@@ -55,6 +55,10 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
 .rv-dur{text-align:center;font-size:12px;color:var(--muted)}
 .rv-bag{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:8px}
 @media (max-width:760px){.rv-trip,.rv-seg{grid-template-columns:1fr}.rv-bag{max-width:none}}
+.rv-rules{background:#fbfcfe;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:-2px 0 6px;font-size:13px}
+.rv-rules ul{margin:4px 0 8px;padding-left:18px;color:var(--muted)}
+.rv-rules.hidden{display:none}
+.mk-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
 </style>
 </head>
 <body>
@@ -135,6 +139,17 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
       <div class="row"><span>Add-ons</span><span id="addon">0</span></div>
       <div class="row total"><span>Total</span><span id="total"></span></div>
     </section>
+    <section class="card" aria-labelledby="mk">
+      <h3 id="mk">Markup</h3>
+      <div class="mk-row"><label><input type="radio" name="mkt" value="journey" checked> Journey/Pax</label><label><input type="radio" name="mkt" value="itinerary"> Itinerary</label><button type="button" class="rv-link" id="mkReset" style="background:none;border:0;cursor:pointer">Reset</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="mkAmt" type="number" min="0" value="0" aria-label="Markup amount" style="flex:1;border:1px solid var(--line);border-radius:6px;padding:8px"><button class="btn" type="button" id="mkCalc">Calculate</button></div>
+      <div class="sub" id="mkNote" style="margin-top:6px"></div>
+    </section>
+    <section class="card" aria-labelledby="tm" style="text-align:center">
+      <h3 id="tm" style="text-align:left">Hold time</h3>
+      <div id="timer" aria-live="off" style="width:120px;height:120px;margin:0 auto;border-radius:50%;border:8px solid #6fbf3f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:700">19:59</div>
+      <div class="sub" style="margin-top:6px">LEFT</div>
+    </section>
     <section class="card" aria-labelledby="sh">
       <h3 id="sh">Share and confirm</h3>
       <div class="sub">Send these itinerary details to the passenger.</div>
@@ -173,6 +188,7 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
     return [{from:it.from,to:via,dep:d0,arr:d0+d1,dur:d1,code:code,layover:0},
             {from:via,to:it.to,dep:d0+d1+lay,arr:d0+d1+lay+d2,dur:d2,code:pre+(num+1),layover:lay}];
   }
+  function rulesText(f){var flex=f==='Flex';return '<b>Time rules</b><ul><li>Changes: allowed up to 4 hours before departure, fee SAR '+(flex?'75':'150')+' plus fare difference.</li><li>Cancellation: up to 24 hours before departure, refund minus SAR '+(flex?'100':'200')+'. Within 24 hours: no refund.</li><li>No-show: no refund.</li><li>Name change: not permitted.</li></ul><b>Baggage</b><ul><li>Checked: '+(flex?'30':'20')+' kg</li><li>Cabin: 7 kg</li></ul>';}
   var trips=items.map(function(it){
     var segs=segsOf(it), total=segs.reduce(function(s,g){return s+g.dur;},0)+segs.slice(1).reduce(function(s,g){return s+g.layover;},0);
     var stopsTxt=segs.length>1?(segs.length-1)+' Stop'+(segs.length>2?'s':''):'Non-stop';
@@ -185,14 +201,24 @@ nav a.on{border-color:var(--acc);color:var(--acc)}
         '<div class="rv-times"><div><b>'+hmS(g.dep)+'</b> <span class="sub">'+fmt(addDays(it.dep,dd))+'</span><div>'+(AP[g.from]||g.from)+' ['+g.from+']</div></div><div class="rv-dur">'+durS(g.dur)+'</div><div><b>'+hmS(g.arr)+'</b> <span class="sub">'+fmt(addDays(it.dep,ad))+'</span><div>'+(AP[g.to]||g.to)+' ['+g.to+']</div></div></div>'+
         '<div class="rv-bag"><div>Checked: <b>'+bag+'</b></div><div>Cabin: <b>7 Kg</b></div></div></div>';
     }).join('');
-    return head+rows;
+    return head+'<div class="rv-rules hidden">'+rulesText(it.fare)+'</div>'+rows;
   }).join('');
+  $('#segs').addEventListener('click',function(e){var a=e.target.closest('.rv-link');if(!a)return;e.preventDefault();var box=a.closest('.rv-trip').nextElementSibling;if(box&&box.classList.contains('rv-rules'))box.classList.toggle('hidden');});
   $('#route').textContent=(items.length===1?'One way':items.length===2?'Round trip':'Multi city')+' · '+from+' → '+to;
   $('#segs').innerHTML=trips;
   var tax=Math.round(price*0.12), addon=0;
+  var paxN=(+q.get('a')||1)+(+q.get('c')||0)+(+q.get('i')||0);
+  $('#mkCalc').addEventListener('click',function(){
+    var v=Math.max(0,+$('#mkAmt').value||0);var kind=document.querySelector('input[name=mkt]:checked').value;
+    markupAmt=kind==='journey'?v*paxN:v;totals();
+    $('#mkNote').textContent='Markup SAR '+markupAmt+' ('+(kind==='journey'?'per passenger × '+paxN:'per itinerary')+') added to total.';});
+  $('#mkReset').addEventListener('click',function(){markupAmt=0;$('#mkAmt').value=0;$('#mkNote').textContent='';totals();});
+  (function(){var left=20*60,el=$('#timer');var t=setInterval(function(){left--;if(left<=0){clearInterval(t);el.textContent='00:00';el.style.borderColor='#c0281e';return;}
+    el.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');},1000);})();
+  var markupAmt=0;
   function totals(){
     addon=0;document.querySelectorAll('input[name=ad]:checked').forEach(function(c){addon+=c.value.indexOf('Checked')===0?120:35;});
-    var total=price+tax+addon;
+    var total=price+tax+addon+markupAmt;
     $('#base').textContent='SAR '+price;$('#tax').textContent='SAR '+tax;$('#addon').textContent='SAR '+addon;
     $('#total').textContent='SAR '+total;$('#footTotal').textContent='SAR '+total;
   }
